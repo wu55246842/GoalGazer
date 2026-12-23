@@ -1,13 +1,10 @@
 # AI Arcade — LLM 全自动玩游戏竞技场
 
-一个完全由 **OpenRouter LLM API** 驱动的纯 AI 自动游玩网站。进入网站选择游戏类型（塔防策略 / 动作射击），挑选心仪的开源灵感游戏，填入你的 OpenRouter API Key 并选择模型，即可观看 AI 实时读取游戏状态、思考战术并全自动操控游玩。
+选择游戏，配置自己的 OpenRouter API Key 和模型，启动 AI 托管即可观战。模型根据游戏状态给出战术指令，游戏引擎实时执行。控制台显示模型返回的简短理由、JSON 指令、执行结果、延迟和 Token 用量。
 
-## 核心特性
-
-- **分类清晰的游戏大厅**：首页选择游戏类型（塔防策略 / 动作射击），点击类型浏览全部游戏，点进游戏即刻进入 AI 观战竞技场。
-- **纯 AI 自动游玩模式**：画布锁定为观战视角，所有建造、升级、出售、选卡、瞄准、走位、切换武器与开火均由 OpenRouter LLM 自主决策执行。
-- **OpenRouter BYOK 接入**：支持任意 OpenRouter 模型（Gemini / GPT / Claude / DeepSeek / Llama 或自定义模型 ID），支持结构化状态 + 可选多模态画布截图（Vision Mode），API Key 仅保存在本地浏览器 `localStorage`。
-- **实时 AI 思维链与指令流**：右侧控制台实时展示每次 LLM 调用的战术推理、JSON 动作指令、耗时与 Token 消耗。
+- 浏览器将配置保存在主站的 `localStorage`。默认直连 OpenRouter，也可选择站内代理。直连网络失败时会尝试代理，此时密钥随请求经由本站服务器转发。
+- 开启视觉模式后，可向支持图片的模型附加战场画布截图。菜单和选卡等 HTML 界面的信息通过结构化状态提供。
+- 荒原哨站运行上游原版，使用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
 
 ## 收录游戏（共 9 款）
 
@@ -16,7 +13,7 @@
 2. **Sentinel Grid**（哨兵网格·刷怪流）— 灵感源自 `gauravsondhiya/Tower-Defense-Game`
 3. **晶核守线**（Crystal Core TD）— 灵感源自 `greatjiang/h5-tower-defense`
 4. **摸鱼保卫战**（Moyu Defense）— 灵感源自 `Spark-Relics/Moyu-Defense`
-5. **荒原哨站**（Barrens Outpost AFK）— 灵感源自 `CNSleepybear/tower-defense-roguelike-afk`
+5. **荒原哨站**（Barrens Outpost AFK）— 原版集成 [CNSleepybear/tower-defense-roguelike-afk](https://github.com/CNSleepybear/tower-defense-roguelike-afk/tree/6466053dd32a56c5fb10bff5fe1e2baa5bae987e) · MIT © 2026 Ranzhouhua
 
 ### 动作射击 (Shooter & FPS)
 6. **Cordon**（警戒线 3D FPS）— 灵感源自 `chaxus/cordon`
@@ -24,13 +21,30 @@
 8. **Top-Shooter**（俯视角肉鸽射击）— 灵感源自 `wanglongxiao/top-shooter`
 9. **Doom Dungeon**（复古地牢 3D FPS）— 灵感源自 `Rodgervvv/game-doom-dungeon`
 
-## 本地运行 & Vercel 部署
+## 荒原哨站
 
-项目前端位于 `apps/web`（Next.js 14 + React 18 + TypeScript + Tailwind CSS）：
+进入 `/play/barrens-outpost`，点击「启动 AI 自动游玩」或原版「部署哨塔」。原版哨塔自动瞄准开火，击杀获取经验。升级时战斗暂停，模型从三张卡中选一张，可同时微调一步位置。原版无尽模式以防线失守结束，控制台显示波次、击杀数、等级与生存时间。
+
+每次出现选卡机会才请求模型，定时决策间隔和倍速不适用于本游戏。暂停会取消当前请求。遇到无效指令、网络错误或超时会停在当前选择，修正配置后点击「继续 AI 托管」即可重试。重置会清除当前局及统计。
+
+## 本地运行与部署
+
+使用 Node.js 22 或更高版本，在仓库根目录运行以下命令。
 
 ```bash
-npm --prefix apps/web install
+npm --prefix apps/web ci
 npm run dev
 ```
 
-推送到 `main` 分支后，Vercel 会自动构建 `apps/web` 并完成部署。
+`npm run dev` 和 `npm run build` 会自动准备游戏依赖。首次需要联网获取固定版本的运行文件并校验 SHA-256，后续优先使用本机缓存。游戏运行期间无需访问 GitHub。Vercel 项目根目录为 `apps/web` 时使用 `npm run build`，保留 npm 生命周期脚本。
+
+## 回归测试
+
+```bash
+cd apps/web
+npx playwright install chromium
+npm run build
+npm test
+```
+
+已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败和其余八款游戏的基本操作。

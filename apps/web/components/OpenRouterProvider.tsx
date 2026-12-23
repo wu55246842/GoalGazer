@@ -362,7 +362,7 @@ function OpenRouterSettingsModal({
                 className="w-full accent-sky-400"
               />
               <p className="mt-1 text-[11px] text-slate-500">
-                越短反应越快，但 API 调用次数越多
+                仅用于定时决策。荒原哨站在升级选卡时调用模型。
               </p>
             </div>
 

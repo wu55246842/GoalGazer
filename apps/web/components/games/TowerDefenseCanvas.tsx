@@ -97,14 +97,6 @@ interface FloatingText {
   life: number;
 }
 
-interface RoguelikeCard {
-  id: string;
-  title: string;
-  desc: string;
-  effect: "dmg" | "speed" | "range" | "gold" | "heal" | "slow_aura";
-  value: number;
-}
-
 interface TDThemeConfig {
   title: string;
   maxWaves: number;
@@ -112,7 +104,6 @@ interface TDThemeConfig {
   startHp: number;
   isometric: boolean;
   hasHero: boolean;
-  hasRoguelikeCards: boolean;
   hasOverclock: boolean;
   bgColors: string[];
   pathColor: string;
@@ -143,7 +134,6 @@ function getTDTheme(gameId: string): TDThemeConfig {
         startHp: 20,
         isometric: false,
         hasHero: true,
-        hasRoguelikeCards: false,
         hasOverclock: false,
         bgColors: ["#132a1d", "#0e2017"],
         pathColor: "#8c6d46",
@@ -197,7 +187,6 @@ function getTDTheme(gameId: string): TDThemeConfig {
         startHp: 25,
         isometric: false,
         hasHero: false,
-        hasRoguelikeCards: false,
         hasOverclock: true,
         bgColors: ["#070b18", "#0b1126"],
         pathColor: "#14223d",
@@ -244,7 +233,6 @@ function getTDTheme(gameId: string): TDThemeConfig {
         startHp: 20,
         isometric: false,
         hasHero: false,
-        hasRoguelikeCards: false,
         hasOverclock: false,
         bgColors: ["#0c162b", "#101f3d"],
         pathColor: "#1d3557",
@@ -287,7 +275,6 @@ function getTDTheme(gameId: string): TDThemeConfig {
         startHp: 18,
         isometric: true,
         hasHero: true,
-        hasRoguelikeCards: false,
         hasOverclock: false,
         bgColors: ["#17212b", "#1e293b"],
         pathColor: "#334155",
@@ -322,51 +309,8 @@ function getTDTheme(gameId: string): TDThemeConfig {
         ],
       };
 
-    case "barrens-outpost":
     default:
-      return {
-        title: "荒原哨站 · 肉鸽卡牌",
-        maxWaves: 24,
-        startGold: 220,
-        startHp: 22,
-        isometric: false,
-        hasHero: false,
-        hasRoguelikeCards: true,
-        hasOverclock: false,
-        bgColors: ["#221811", "#18100b"],
-        pathColor: "#5c4028",
-        pathBorder: "#d97706",
-        gridColor: "rgba(234, 179, 8, 0.06)",
-        towers: [
-          { key: "mg", name: "哨塔机枪", cost: 45, range: 138, damage: 20, fireRate: 2.8, color: "#eab308", role: "高频扫射" },
-          { key: "cryo", name: "液氮喷塔", cost: 75, range: 128, damage: 15, fireRate: 1.4, color: "#38bdf8", slow: 0.5, role: "冰冻控制" },
-          { key: "flame", name: "烈焰喷射", cost: 105, range: 125, damage: 44, fireRate: 1.2, color: "#f97316", splash: 65, role: "近距炽热AOE" },
-          { key: "rail", name: "荒原轨道炮", cost: 145, range: 185, damage: 76, fireRate: 0.85, color: "#ef4444", chain: 2, role: "超远穿透重狙" },
-        ],
-        enemyNames: { normal: "荒原掠夺者", fast: "沙暴摩托", tank: "装甲战车", boss: "废土霸主" },
-        waypoints: [
-          { x: 0, y: 380 },
-          { x: 200, y: 380 },
-          { x: 200, y: 120 },
-          { x: 430, y: 120 },
-          { x: 430, y: 380 },
-          { x: 660, y: 380 },
-          { x: 660, y: 160 },
-          { x: 860, y: 160 },
-        ],
-        slots: [
-          { id: "S0", x: 115, y: 295 },
-          { id: "S1", x: 290, y: 210 },
-          { id: "S2", x: 290, y: 340 },
-          { id: "S3", x: 355, y: 260 },
-          { id: "S4", x: 520, y: 210 },
-          { id: "S5", x: 520, y: 310 },
-          { id: "S6", x: 580, y: 140 },
-          { id: "S7", x: 745, y: 245 },
-          { id: "S8", x: 745, y: 350 },
-          { id: "S9", x: 315, y: 65 },
-        ],
-      };
+      throw new Error("未知塔防游戏：" + gameId);
   }
 }
 
@@ -389,24 +333,6 @@ function computeSlotCoverage(
     }
   }
   return Math.max(1, Math.min(10, Math.round(covered / 3.5)));
-}
-
-const ROGUELIKE_POOL: RoguelikeCard[] = [
-  { id: "c_dmg", title: "狂暴弹药", desc: "全部防御塔攻击力 +22%", effect: "dmg", value: 0.22 },
-  { id: "c_spd", title: "超频装填", desc: "全部防御塔攻速 +20%", effect: "speed", value: 0.2 },
-  { id: "c_rng", title: "鹰眼校准", desc: "全部防御塔射程 +16%", effect: "range", value: 0.16 },
-  { id: "c_gold", title: "空投物资", desc: "立即获得 +140 金币补给", effect: "gold", value: 140 },
-  { id: "c_heal", title: "装甲修复", desc: "恢复基地 5 点生命并获 +50 金币", effect: "heal", value: 5 },
-  { id: "c_slow", title: "电磁沙暴", desc: "敌人全局移动速度永久 -10%", effect: "slow_aura", value: 0.1 },
-];
-
-function drawRandomCards(): RoguelikeCard[] {
-  const copy = [...ROGUELIKE_POOL];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy.slice(0, 3);
 }
 
 interface TowerDefenseCanvasProps {
@@ -460,14 +386,6 @@ export const TowerDefenseCanvas = forwardRef<
     },
     overclockTimer: 0,
     overclockCooldown: 0,
-    buffs: {
-      dmgMult: 1,
-      spdMult: 1,
-      rngMult: 1,
-      enemySlowMult: 1,
-      cardsPicked: [] as string[],
-    },
-    pendingCards: [] as RoguelikeCard[],
     aiHighlight: null as { x: number; y: number; label: string; timer: number } | null,
     activeDirective: "等待 AI 启动并下达建造指令",
     slots: theme.slots.map<BuildSlot>((s) => ({
@@ -525,14 +443,6 @@ export const TowerDefenseCanvas = forwardRef<
     };
     s.overclockTimer = 0;
     s.overclockCooldown = 0;
-    s.buffs = {
-      dmgMult: 1,
-      spdMult: 1,
-      rngMult: 1,
-      enemySlowMult: 1,
-      cardsPicked: [],
-    };
-    s.pendingCards = [];
     s.aiHighlight = null;
     s.activeDirective = "对局已重置，等待 AI 下达首个战术指令";
     s.slots = t.slots.map((sl) => ({
@@ -586,11 +496,6 @@ export const TowerDefenseCanvas = forwardRef<
             `- OVERCLOCK: {"action":"OVERCLOCK","reasoning":"..."} 激活全体防御塔2倍攻速超频`
           );
         }
-        if (t.hasRoguelikeCards) {
-          extraActions.push(
-            `- PICK_CARD: {"action":"PICK_CARD","cardIndex":0,"reasoning":"..."} 当出现 pendingCards 三选一肉鸽卡牌时，必须优先选卡 (0/1/2)`
-          );
-        }
 
         return `你是《${t.title}》的顶级职业 AI 指挥官。游戏完全由你自动操控，人类只观战。
 可用炮塔类型：
@@ -604,10 +509,9 @@ ${extraActions.join("\n")}
 - WAIT: {"action":"WAIT","reasoning":"攒钱准备建造或升级"}
 
 战术要点：
-1. 若 pendingCards 非空，必须立即执行 PICK_CARD！
-2. 优先在 coverageScore 高（路径覆盖分高）的空槽位建塔，尽早花光多余金币形成交叉火力（输出+减速+AOE搭配）。
-3. 金币充足且高价值位置已有塔时，积极 UPGRADE_TOWER 提升 DPS。
-4. reasoning 必须简明扼要，用中文说明本次决策逻辑。`;
+1. 优先在 coverageScore 高（路径覆盖分高）的空槽位建塔，尽早花光多余金币形成交叉火力（输出+减速+AOE搭配）。
+2. 金币充足且高价值位置已有塔时，积极 UPGRADE_TOWER 提升 DPS。
+3. reasoning 必须简明扼要，用中文说明本次决策逻辑。`;
       },
       getStatePrompt: () => {
         const s = stateRef.current;
@@ -672,14 +576,6 @@ ${extraActions.join("\n")}
             activeSec: Math.ceil(s.overclockTimer),
           };
         }
-        if (t.hasRoguelikeCards && s.pendingCards.length > 0) {
-          stateObj.URGENT_pendingCards = s.pendingCards.map((c, idx) => ({
-            cardIndex: idx,
-            title: c.title,
-            desc: c.desc,
-          }));
-        }
-
         return `当前战局 JSON：\n${JSON.stringify(stateObj)}`;
       },
       executeAIAction: (rawAction: Record<string, unknown>): ActionExecutionResult => {
@@ -693,40 +589,6 @@ ${extraActions.join("\n")}
         }
         if (s.status === "idle") {
           s.status = "running";
-        }
-
-        // Priority handle Roguelike card pick
-        if (actionType === "PICK_CARD" && s.pendingCards.length > 0) {
-          const idx = Math.max(
-            0,
-            Math.min(s.pendingCards.length - 1, Number(rawAction.cardIndex ?? 0))
-          );
-          const card = s.pendingCards[idx];
-          if (card.effect === "dmg") s.buffs.dmgMult += card.value;
-          if (card.effect === "speed") s.buffs.spdMult += card.value;
-          if (card.effect === "range") s.buffs.rngMult += card.value;
-          if (card.effect === "gold") s.gold += card.value;
-          if (card.effect === "heal") {
-            s.hp = Math.min(s.maxHp, s.hp + card.value);
-            s.gold += 50;
-          }
-          if (card.effect === "slow_aura") {
-            s.buffs.enemySlowMult = Math.max(0.55, s.buffs.enemySlowMult - card.value);
-          }
-          s.buffs.cardsPicked.push(card.title);
-          s.pendingCards = [];
-          s.wave += 1;
-          s.spawnQueue = buildWaveQueue(s.wave);
-          s.spawnTimer = 0.7;
-          s.texts.push({
-            x: CANVAS_W / 2,
-            y: 120,
-            text: `AI 选取卡牌：${card.title}`,
-            color: "#facc15",
-            life: 2.2,
-          });
-          s.activeDirective = `选卡【${card.title}】· ${reason}`;
-          return { ok: true, summary: `已选择肉鸽卡牌【${card.title}】(${card.desc})` };
         }
 
         if (actionType === "BUILD_TOWER") {
@@ -945,13 +807,13 @@ ${extraActions.join("\n")}
           ? 52
           : 78;
       const speed =
-        (kind === "fast"
+        kind === "fast"
           ? 104
           : kind === "tank"
           ? 52
           : kind === "boss"
           ? 44
-          : 74) * s.buffs.enemySlowMult;
+          : 74;
       const reward =
         kind === "boss" ? 95 : kind === "tank" ? 28 : kind === "fast" ? 16 : 14;
       const radius =
@@ -1007,9 +869,6 @@ ${extraActions.join("\n")}
 
       if (!runningRef.current || s.status !== "running") return;
 
-      // Pause combat while waiting for AI to pick a Roguelike card
-      if (s.pendingCards.length > 0) return;
-
       // Cooldowns
       if (s.overclockTimer > 0) s.overclockTimer = Math.max(0, s.overclockTimer - dt);
       if (s.overclockCooldown > 0)
@@ -1035,11 +894,6 @@ ${extraActions.join("\n")}
         if (s.wave >= t.maxWaves) {
           s.status = "victory";
           s.activeDirective = "AI 成功防守全部波次，获得胜利！";
-          return;
-        }
-        if (t.hasRoguelikeCards) {
-          s.pendingCards = drawRandomCards();
-          s.activeDirective = "波次清空！等待 AI 从 3 张肉鸽卡牌中决策选择";
           return;
         }
         s.waveBreakTimer += dt;
@@ -1076,7 +930,7 @@ ${extraActions.join("\n")}
               ty: target.y,
               targetId: target.id,
               speed: 380,
-              damage: (26 + s.wave * 3) * s.buffs.dmgMult,
+              damage: 26 + s.wave * 3,
               color: "#facc15",
               splash: 28,
               slow: 0,
@@ -1121,9 +975,9 @@ ${extraActions.join("\n")}
       for (const tw of s.towers) {
         if (tw.flashTimer > 0) tw.flashTimer = Math.max(0, tw.flashTimer - dt);
         const bp = t.towers.find((b) => b.key === tw.typeKey) ?? t.towers[0];
-        const effRange = bp.range * (1 + (tw.level - 1) * 0.14) * s.buffs.rngMult;
-        const effRate = bp.fireRate * (1 + (tw.level - 1) * 0.22) * s.buffs.spdMult * speedBoost;
-        const effDamage = bp.damage * (1 + (tw.level - 1) * 0.58) * s.buffs.dmgMult;
+        const effRange = bp.range * (1 + (tw.level - 1) * 0.14);
+        const effRate = bp.fireRate * (1 + (tw.level - 1) * 0.22) * speedBoost;
+        const effDamage = bp.damage * (1 + (tw.level - 1) * 0.58);
 
         tw.cooldown = Math.max(0, tw.cooldown - dt);
         if (tw.cooldown <= 0) {
@@ -1341,7 +1195,7 @@ ${extraActions.join("\n")}
       // Placed Towers
       for (const tw of s.towers) {
         const bp = t.towers.find((b) => b.key === tw.typeKey) ?? t.towers[0];
-        const effRange = bp.range * (1 + (tw.level - 1) * 0.14) * s.buffs.rngMult;
+        const effRange = bp.range * (1 + (tw.level - 1) * 0.14);
 
         // Subtle range ring
         ctx.beginPath();
@@ -1513,40 +1367,6 @@ ${extraActions.join("\n")}
         ctx.fillText(`⚡ 超频 2x (${s.overclockTimer.toFixed(1)}s)`, CANVAS_W - 112, 31);
       }
 
-      // Roguelike 3-Card Overlay (Barrens Outpost)
-      if (s.pendingCards.length > 0) {
-        ctx.fillStyle = "rgba(7, 11, 20, 0.82)";
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-        ctx.fillStyle = "#facc15";
-        ctx.font = "bold 20px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("荒原肉鸽强化 · 等待 AI 自主三选一", CANVAS_W / 2, 128);
-
-        s.pendingCards.forEach((card, idx) => {
-          const cw = 210;
-          const ch = 165;
-          const cx = CANVAS_W / 2 - 335 + idx * 230;
-          const cy = 165;
-          ctx.fillStyle = "#11192e";
-          ctx.fillRect(cx, cy, cw, ch);
-          ctx.strokeStyle = "#eab308";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(cx, cy, cw, ch);
-
-          ctx.fillStyle = "#fde047";
-          ctx.font = "bold 12px JetBrains Mono, monospace";
-          ctx.fillText(`CARD #${idx}`, cx + cw / 2, cy + 32);
-
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "bold 17px Inter, sans-serif";
-          ctx.fillText(card.title, cx + cw / 2, cy + 72);
-
-          ctx.fillStyle = "#cbd5e1";
-          ctx.font = "12px Inter, sans-serif";
-          ctx.fillText(card.desc, cx + cw / 2, cy + 114);
-        });
-      }
-
       // Gameover / Victory Overlay
       if (s.status === "gameover" || s.status === "victory") {
         ctx.fillStyle = "rgba(7, 11, 20, 0.8)";
@@ -1595,7 +1415,6 @@ ${extraActions.join("\n")}
           secondaryLabel: "防御塔",
           secondaryValue: `${s.towers.length}/${s.slots.length}`,
           activeDirective: s.activeDirective,
-          urgentPrompt: s.pendingCards.length > 0,
         });
       }
 

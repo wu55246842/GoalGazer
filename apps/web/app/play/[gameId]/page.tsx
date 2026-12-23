@@ -17,5 +17,5 @@ export default function PlayGamePage({
     notFound();
   }
 
-  return <PlayArenaClient game={game} />;
+  return <PlayArenaClient key={game.id} game={game} />;
 }

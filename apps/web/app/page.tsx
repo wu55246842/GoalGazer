@@ -39,7 +39,7 @@ export default function HomePage() {
         <p className="mt-5 text-sm sm:text-base text-slate-400 leading-relaxed">
           无需手动键鼠操作。挑选你感兴趣的游戏类型与具体作品，填入你的{" "}
           <span className="text-sky-300 font-medium">OpenRouter API Key</span>{" "}
-          并指定任意模型，实时观看 AI 分析战局、自主决策并执行每一帧操作。
+          并选择模型，观看 AI 分析战局、下达指令，由游戏引擎实时执行。
         </p>
 
         {/* Quick OpenRouter Status Bar */}
@@ -88,7 +88,7 @@ export default function HomePage() {
               选择游玩类型
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              点击下方任意游戏类型，查看该分类下收录的全部开源灵感游戏
+              点击下方任意游戏类型，查看该分类下收录的全部游戏
             </p>
           </div>
           <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
@@ -253,10 +253,10 @@ export default function HomePage() {
               <Terminal className="h-4 w-4" />
             </div>
             <h3 className="text-sm font-bold text-white mb-1">
-              3. 观看 AI 思维链全自动操作
+              3. 查看 AI 决策与执行结果
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              LLM 返回标准 JSON 动作指令并立刻在 60FPS 游戏引擎中执行，右侧日志实时展示 AI 推理思路、延迟与 Token。
+              控制台记录每次决策的战术理由、执行结果、延迟和 Token 用量。荒原哨站仅在升级选卡时请求模型。
             </p>
           </div>
         </div>

@@ -208,7 +208,7 @@ export default function CategoryPage({
                   className="flex items-center justify-between text-[11px] text-slate-400 hover:text-sky-300 transition"
                 >
                   <span className="truncate font-mono">
-                    灵感项目: {game.sourceRepo}
+                    {game.engine === "original" ? "原版项目" : "灵感项目"} · {game.sourceRepo}
                   </span>
                   <ExternalLink className="h-3 w-3 shrink-0 ml-2" />
                 </a>

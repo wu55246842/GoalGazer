@@ -1,6 +1,6 @@
 export type CategorySlug = "tower-defense" | "shooter";
 
-export type EngineKind = "tower-defense" | "fps-raycast" | "top-shooter";
+export type EngineKind = "original" | "tower-defense" | "fps-raycast" | "top-shooter";
 
 export interface GameCategory {
   slug: CategorySlug;
@@ -30,6 +30,7 @@ export interface GameDefinition {
   secondaryHex: string;
   features: string[];
   aiCapabilities: string[];
+  decisionHint?: string;
 }
 
 export const CATEGORIES: GameCategory[] = [
@@ -136,20 +137,21 @@ export const GAMES: GameDefinition[] = [
   {
     id: "barrens-outpost",
     category: "tower-defense",
-    engine: "tower-defense",
+    engine: "original",
     name: "Barrens Outpost AFK",
     cnName: "荒原哨站 · 肉鸽卡牌塔防",
-    tagline: "肉鸽三选一强化卡牌 · 挂机自动开火 · 流派构筑",
+    tagline: "原版无尽防御 · 单塔自动开火 · 升级三选一",
     description:
-      "灵感源自肉鸽挂机塔防《荒原哨站》。防御塔自动持续输出，每波结束后弹出 3 张随机 Roguelike 强化卡牌（攻速、暴击、减速、经济、全局伤害），由 AI LLM 自主判断流派并选卡构筑！",
+      "守住荒原上的最后一道防线。哨塔自动索敌，击杀敌人获得经验。每次升级时，OpenRouter 根据当前装甲、火力和已有模块选择强化，组合弹幕、元素与生存能力。",
     sourceRepo: "CNSleepybear/tower-defense-roguelike-afk",
     sourceUrl: "https://github.com/CNSleepybear/tower-defense-roguelike-afk",
-    techInspiration: "零构建肉鸽卡牌 + 挂机塔防",
+    techInspiration: "原版 HTML5 Canvas · AI 自动选卡",
     difficulty: "中等",
     accentHex: "#eab308",
     secondaryHex: "#ef4444",
-    features: ["每波3选1肉鸽卡牌", "AI自主构筑协同流派", "荒原防线自动化火力", "无尽波次成长上限"],
-    aiCapabilities: ["PICK_CARD", "BUILD_TOWER", "UPGRADE_TOWER", "SELL_TOWER"],
+    features: ["升级三选一", "四种元素效果", "哨塔自动索敌", "无尽波次生存"],
+    aiCapabilities: ["PICK_CARD"],
+    decisionHint: "哨塔自动开火。每次升级才调用 OpenRouter，选卡结果和理由会显示在这里。",
   },
 
   // ================= SHOOTER & 3D FPS (4) =================

@@ -40,7 +40,7 @@ export function Navbar() {
                 OPENROUTER AUTOPILOT
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-none mt-0.5">
+            <p className="hidden sm:block text-[11px] text-slate-400 leading-none mt-0.5">
               纯 LLM 驱动全自动玩游戏竞技场
             </p>
           </div>
