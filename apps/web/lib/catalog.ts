@@ -1,0 +1,240 @@
+export type CategorySlug = "tower-defense" | "shooter";
+
+export type EngineKind = "tower-defense" | "fps-raycast" | "top-shooter";
+
+export interface GameCategory {
+  slug: CategorySlug;
+  name: string;
+  enName: string;
+  tagline: string;
+  description: string;
+  accentFrom: string;
+  accentTo: string;
+  badgeColor: string;
+  aiFocus: string[];
+}
+
+export interface GameDefinition {
+  id: string;
+  category: CategorySlug;
+  engine: EngineKind;
+  name: string;
+  cnName: string;
+  tagline: string;
+  description: string;
+  sourceRepo: string;
+  sourceUrl: string;
+  techInspiration: string;
+  difficulty: "简单" | "中等" | "硬核" | "极难";
+  accentHex: string;
+  secondaryHex: string;
+  features: string[];
+  aiCapabilities: string[];
+}
+
+export const CATEGORIES: GameCategory[] = [
+  {
+    slug: "tower-defense",
+    name: "塔防策略",
+    enName: "Tower Defense",
+    tagline: "AI 经济博弈 · 阵型构筑 · 波次运营",
+    description:
+      "涵盖校园多生态塔防、赛博海量刷怪流、中文晶核守线、3D办公室摸鱼保卫战与肉鸽卡牌挂机塔防。由 LLM 自主阅读地图路径、统筹金币升级、调动英雄与三选一肉鸽强化。",
+    accentFrom: "#38bdf8",
+    accentTo: "#6366f1",
+    badgeColor: "text-sky-300 bg-sky-500/15 border-sky-400/30",
+    aiFocus: ["建塔选位", "经济与升级", "英雄走位/技能", "肉鸽三选一"],
+  },
+  {
+    slug: "shooter",
+    name: "动作射击",
+    enName: "Shooter & 3D FPS",
+    tagline: "AI 空间索敌 · 走位规避 · 武器切换",
+    description:
+      "包含第一人称 3D 射线投射硬核 FPS、CS 风格战术竞技场、俯视角 3D 肉鸽弹幕射击与复古地牢波次射击。由 LLM 实时分析雷达威胁、制定走位与开火策略并切换枪械。",
+    accentFrom: "#f43f5e",
+    accentTo: "#f59e0b",
+    badgeColor: "text-rose-300 bg-rose-500/15 border-rose-400/30",
+    aiFocus: ["雷达索敌", "战术走位", "换弹与拾取", "Boss 武器切换"],
+  },
+];
+
+export const GAMES: GameDefinition[] = [
+  // ================= TOWER DEFENSE (5) =================
+  {
+    id: "princeton-td",
+    category: "tower-defense",
+    engine: "tower-defense",
+    name: "Princeton Tower Defense",
+    cnName: "普林斯顿校园塔防",
+    tagline: "5大生态地形 · 分支炮塔升级 · 可控英雄大招",
+    description:
+      "灵感源自全功能 2D 策略塔防 Princeton-Tower-Defense。AI 可在草原/沼泽/沙漠/寒冬/火山等生态轮换中部署箭塔、寒冰塔、迫击炮与奥术塔，并亲自指挥英雄卡位释放范围大招。",
+    sourceRepo: "Kevin-Liu-01/Princeton-Tower-Defense",
+    sourceUrl: "https://github.com/Kevin-Liu-01/Princeton-Tower-Defense",
+    techInspiration: "Next.js + Canvas 2D 策略引擎",
+    difficulty: "中等",
+    accentHex: "#f97316",
+    secondaryHex: "#22c55e",
+    features: ["5大生态地形切换", "4系分支防御塔", "AI可移动英雄与大招", "多波次Boss进攻"],
+    aiCapabilities: ["BUILD_TOWER", "UPGRADE_TOWER", "MOVE_HERO", "HERO_SKILL", "SELL_TOWER"],
+  },
+  {
+    id: "sentinel-grid",
+    category: "tower-defense",
+    engine: "tower-defense",
+    name: "Sentinel Grid",
+    cnName: "哨兵网格 · 刷怪流塔防",
+    tagline: "高频霓虹敌群 · 1x/2x/4x 倍速 · 50波渐进潮汐",
+    description:
+      "灵感源自高性能刷怪流塔防 Sentinel Grid。赛博网格地图上将涌现高密度敌群，AI 需要合理搭配脉冲炮、穿透激光、连锁电弧与超新星炮台扛住 50 波潮汐冲击。",
+    sourceRepo: "gauravsondhiya/Tower-Defense-Game",
+    sourceUrl: "https://github.com/gauravsondhiya/Tower-Defense-Game",
+    techInspiration: "数据导向高密度刷怪流架构",
+    difficulty: "硬核",
+    accentHex: "#06b6d4",
+    secondaryHex: "#a855f7",
+    features: ["赛博霓虹网格", "高密度群体敌潮", "连锁电弧与范围AOE", "1x/2x/4x 极速观战"],
+    aiCapabilities: ["BUILD_TOWER", "UPGRADE_TOWER", "SELL_TOWER", "OVERCLOCK"],
+  },
+  {
+    id: "crystal-core",
+    category: "tower-defense",
+    engine: "tower-defense",
+    name: "Crystal Core Defense",
+    cnName: "晶核守线",
+    tagline: "纯正中文H5塔防 · 双弯道经济博弈 · 升级出售策略",
+    description:
+      "灵感源自轻量中文塔防《晶核守线》。围绕能源晶核展开阵地攻防，AI 通过精准布局连射晶塔、寒冰晶塔与重炮晶塔，在有限金币下平衡前期防漏与后期满级炮阵。",
+    sourceRepo: "greatjiang/h5-tower-defense",
+    sourceUrl: "https://github.com/greatjiang/h5-tower-defense",
+    techInspiration: "轻量中文 H5 晶核塔防",
+    difficulty: "简单",
+    accentHex: "#3b82f6",
+    secondaryHex: "#38bdf8",
+    features: ["全中文晶核战术界面", "3大核心晶塔体系", "双弯道黄金交叉火力点", "经典升级与出售回血"],
+    aiCapabilities: ["BUILD_TOWER", "UPGRADE_TOWER", "SELL_TOWER"],
+  },
+  {
+    id: "moyu-defense",
+    category: "tower-defense",
+    engine: "tower-defense",
+    name: "Moyu Defense",
+    cnName: "摸鱼保卫战",
+    tagline: "等距3D办公室工位 · 绿植咖啡抵御KPI与老板",
+    description:
+      "灵感源自趣味 3D 办公室塔防 Moyu-Defense！在等距 3D 办公室工位上，AI 化身摸鱼大师，部署“绿萝盆栽 / 冰美式咖啡机 / 降噪耳机 / 带薪如厕”拦截“KPI指标 / 需求变更 / 周报 / 老板巡视”！",
+    sourceRepo: "Spark-Relics/Moyu-Defense",
+    sourceUrl: "https://github.com/Spark-Relics/Moyu-Defense",
+    techInspiration: "等距 3D 办公室趣味塔防",
+    difficulty: "中等",
+    accentHex: "#10b981",
+    secondaryHex: "#f59e0b",
+    features: ["等距 3D 办公室场景", "社畜专属摸鱼防御塔", "KPI/甲方/老板趣味Boss", "撑到下班打卡胜利"],
+    aiCapabilities: ["BUILD_TOWER", "UPGRADE_TOWER", "SELL_TOWER", "HERO_SKILL"],
+  },
+  {
+    id: "barrens-outpost",
+    category: "tower-defense",
+    engine: "tower-defense",
+    name: "Barrens Outpost AFK",
+    cnName: "荒原哨站 · 肉鸽卡牌塔防",
+    tagline: "肉鸽三选一强化卡牌 · 挂机自动开火 · 流派构筑",
+    description:
+      "灵感源自肉鸽挂机塔防《荒原哨站》。防御塔自动持续输出，每波结束后弹出 3 张随机 Roguelike 强化卡牌（攻速、暴击、减速、经济、全局伤害），由 AI LLM 自主判断流派并选卡构筑！",
+    sourceRepo: "CNSleepybear/tower-defense-roguelike-afk",
+    sourceUrl: "https://github.com/CNSleepybear/tower-defense-roguelike-afk",
+    techInspiration: "零构建肉鸽卡牌 + 挂机塔防",
+    difficulty: "中等",
+    accentHex: "#eab308",
+    secondaryHex: "#ef4444",
+    features: ["每波3选1肉鸽卡牌", "AI自主构筑协同流派", "荒原防线自动化火力", "无尽波次成长上限"],
+    aiCapabilities: ["PICK_CARD", "BUILD_TOWER", "UPGRADE_TOWER", "SELL_TOWER"],
+  },
+
+  // ================= SHOOTER & 3D FPS (4) =================
+  {
+    id: "cordon-fps",
+    category: "shooter",
+    engine: "fps-raycast",
+    name: "Cordon 3D FPS",
+    cnName: "Cordon · 警戒线 3D FPS",
+    tagline: "第一人称3D程序化走廊 · 战术雷达 · 多枪械清剿",
+    description:
+      "灵感源自原生程序化 3D FPS 项目 Cordon。内置 60FPS 第一人称 3D 射线投射渲染器与程序化金属设施，AI 通过实时空间感知操控走位、瞄准、切换突击步枪/霰弹枪/狙击枪清剿敌军。",
+    sourceRepo: "chaxus/cordon",
+    sourceUrl: "https://github.com/chaxus/cordon",
+    techInspiration: "程序化第一人称 3D 射线投射 FPS",
+    difficulty: "硬核",
+    accentHex: "#38bdf8",
+    secondaryHex: "#f43f5e",
+    features: ["60FPS 3D 第一人称视角", "程序化掩体走廊与雷达", "步枪/霰弹/狙击三枪切换", "AI 自动索敌与战术换弹"],
+    aiCapabilities: ["ENGAGE_TARGET", "STRAFE_AND_FIRE", "RETREAT_AND_RELOAD", "SWITCH_WEAPON", "SEEK_PICKUP"],
+  },
+  {
+    id: "enari-arena",
+    category: "shooter",
+    engine: "fps-raycast",
+    name: "Enari Engine",
+    cnName: "Enari · CS 风格 3D 竞技场",
+    tagline: "沙尘风格 3D 靶场对抗 · AK/AWP/沙鹰 · 爆头判定",
+    description:
+      "灵感源自 CS 风格浏览器 3D 射击项目 Enari Engine。复刻经典沙尘掩体竞技场，AI 驾驶第一人称特勤干员在掩体间拉枪对决，自由切换 AK-47、AWP 狙击枪与沙鹰追求高额爆头击杀。",
+    sourceRepo: "iErcann/enari-engine",
+    sourceUrl: "https://github.com/iErcann/enari-engine",
+    techInspiration: "CS 风格 3D 第一人称射击竞技场",
+    difficulty: "硬核",
+    accentHex: "#f59e0b",
+    secondaryHex: "#ef4444",
+    features: ["沙尘地图掩体箱布局", "AK-47 / AWP / 沙鹰武器库", "精准爆头倍率反馈", "AI 拉枪走位与弹药管理"],
+    aiCapabilities: ["ENGAGE_TARGET", "STRAFE_AND_FIRE", "RETREAT_AND_RELOAD", "SWITCH_WEAPON", "SEEK_PICKUP"],
+  },
+  {
+    id: "top-shooter",
+    category: "shooter",
+    engine: "top-shooter",
+    name: "Top-Shooter",
+    cnName: "Top-Shooter · 俯视角肉鸽射击",
+    tagline: "360° 弹幕躲避 · 多武器解锁 · 巨型 Boss 波次战",
+    description:
+      "灵感源自俯视角肉鸽射击 Top-Shooter。AI 在 360° 竞技场内实时分析敌群包围网与弹幕轨迹，灵活风筝走位、收集经验解锁冲锋枪/散弹/等离子炮/轨道激光，并在每3波迎战巨型 Boss。",
+    sourceRepo: "wanglongxiao/top-shooter",
+    sourceUrl: "https://github.com/wanglongxiao/top-shooter",
+    techInspiration: "俯视角 3D 风格肉鸽波次射击",
+    difficulty: "中等",
+    accentHex: "#a855f7",
+    secondaryHex: "#22d3ee",
+    features: ["360° 弹幕风筝走位", "4大武器解锁与切换", "周期性巨型弹幕 Boss", "升级强化三选一"],
+    aiCapabilities: ["KITE_AND_SHOOT", "DODGE_AND_COLLECT", "FOCUS_BOSS", "SWITCH_WEAPON", "PICK_UPGRADE"],
+  },
+  {
+    id: "doom-dungeon",
+    category: "shooter",
+    engine: "fps-raycast",
+    name: "Game-Doom-Dungeon",
+    cnName: "复古地牢 3D FPS",
+    tagline: "经典 Doom 复古 3D 地牢 · 恶魔火球波次 · 血包拾取",
+    description:
+      "灵感源自轻量 3D 地牢射击 Game-Doom-Dungeon。在阴暗火把砖石迷宫中，AI 操控地牢战士迎战成群恶魔与火球术士，使用超级霰弹枪、等离子步枪与火箭筒轰杀怪物并主动搜寻血包与弹药。",
+    sourceRepo: "Rodgervvv/game-doom-dungeon",
+    sourceUrl: "https://github.com/Rodgervvv/game-doom-dungeon",
+    techInspiration: "Doom 风格复古 3D 地牢射击",
+    difficulty: "极难",
+    accentHex: "#dc2626",
+    secondaryHex: "#fb923c",
+    features: ["暗黑砖石火把 3D 地牢", "多类型恶魔与远程火球", "超级霰弹/等离子/火箭筒", "AI 主动搜寻血包弹药"],
+    aiCapabilities: ["ENGAGE_TARGET", "STRAFE_AND_FIRE", "RETREAT_AND_RELOAD", "SWITCH_WEAPON", "SEEK_PICKUP"],
+  },
+];
+
+export function getCategoryBySlug(slug: string): GameCategory | undefined {
+  return CATEGORIES.find((c) => c.slug === slug);
+}
+
+export function getGamesByCategory(slug: CategorySlug): GameDefinition[] {
+  return GAMES.filter((g) => g.category === slug);
+}
+
+export function getGameById(id: string): GameDefinition | undefined {
+  return GAMES.find((g) => g.id === id);
+}
