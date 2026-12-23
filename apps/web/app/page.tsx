@@ -232,7 +232,7 @@ export default function HomePage() {
               1. 填入 OpenRouter Key
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              支持 Gemini 2.5 Flash、GPT-4o Mini、Claude 3.5 Haiku、DeepSeek V3 等全部 OpenRouter 模型，密钥仅存在本地浏览器。
+              支持 Gemini 3.8 Flash、DeepSeek V4.1 Flash、GPT-6 Luna、Claude Haiku 5.5、Qwen4 及 OpenRouter 全部实时模型，密钥仅存在本地浏览器。
             </p>
           </div>
 

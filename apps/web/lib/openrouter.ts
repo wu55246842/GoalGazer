@@ -21,55 +21,71 @@ export interface ModelOption {
 
 export const OPENROUTER_MODELS: ModelOption[] = [
   {
-    id: "google/gemini-2.5-flash",
-    label: "Gemini 2.5 Flash",
+    id: "google/gemini-3.8-flash",
+    label: "Gemini 3.8 Flash",
     provider: "Google",
     supportsVision: true,
-    speedTag: "极速推荐",
+    speedTag: "极速多模态",
   },
   {
-    id: "google/gemini-2.0-flash-001",
-    label: "Gemini 2.0 Flash",
-    provider: "Google",
+    id: "deepseek/deepseek-v4.1-flash-1214",
+    label: "DeepSeek V4.1 Flash",
+    provider: "DeepSeek",
     supportsVision: true,
-    speedTag: "超低延迟",
+    speedTag: "超低成本推荐",
+  },
+  {
+    id: "openai/gpt-6-luna",
+    label: "GPT-6 Luna",
+    provider: "OpenAI",
+    supportsVision: true,
+    speedTag: "极速高智商",
+  },
+  {
+    id: "anthropic/claude-haiku-5.5",
+    label: "Claude Haiku 5.5",
+    provider: "Anthropic",
+    supportsVision: true,
+    speedTag: "精准策略",
+  },
+  {
+    id: "qwen/qwen4-35b-a3b",
+    label: "Qwen4 35B A3B",
+    provider: "Alibaba",
+    supportsVision: true,
+    speedTag: "中文超便宜",
   },
   {
     id: "openai/gpt-4o-mini",
     label: "GPT-4o Mini",
     provider: "OpenAI",
     supportsVision: true,
-    speedTag: "稳定均衡",
+    speedTag: "经典稳定",
   },
   {
-    id: "anthropic/claude-3.5-haiku",
-    label: "Claude 3.5 Haiku",
-    provider: "Anthropic",
-    supportsVision: false,
-    speedTag: "推理精准",
+    id: "openrouter/free",
+    label: "OpenRouter Free 路由",
+    provider: "OpenRouter",
+    supportsVision: true,
+    speedTag: "免费试玩",
   },
   {
-    id: "deepseek/deepseek-chat-v3-0324",
-    label: "DeepSeek V3",
-    provider: "DeepSeek",
-    supportsVision: false,
-    speedTag: "高性价比",
-  },
-  {
-    id: "meta-llama/llama-3.3-70b-instruct",
-    label: "Llama 3.3 70B",
-    provider: "Meta",
-    supportsVision: false,
-    speedTag: "开源强模型",
-  },
-  {
-    id: "qwen/qwen-2.5-72b-instruct",
-    label: "Qwen 2.5 72B",
-    provider: "Alibaba",
-    supportsVision: false,
-    speedTag: "中文擅长",
+    id: "openrouter/auto",
+    label: "OpenRouter Auto 路由",
+    provider: "OpenRouter",
+    supportsVision: true,
+    speedTag: "自动选优",
   },
 ];
+
+const DEPRECATED_MODEL_MAP: Record<string, string> = {
+  "google/gemini-2.5-flash": "google/gemini-3.8-flash",
+  "google/gemini-2.0-flash-001": "google/gemini-3.8-flash",
+  "anthropic/claude-3.5-haiku": "anthropic/claude-haiku-5.5",
+  "deepseek/deepseek-chat-v3-0324": "deepseek/deepseek-v4.1-flash-1214",
+  "meta-llama/llama-3.3-70b-instruct": "qwen/qwen4-35b-a3b",
+  "qwen/qwen-2.5-72b-instruct": "qwen/qwen4-35b-a3b",
+};
 
 export const STRATEGY_LABELS: Record<
   StrategyPreset,
@@ -95,7 +111,7 @@ export const STRATEGY_LABELS: Record<
 
 export const DEFAULT_OPENROUTER_CONFIG: OpenRouterConfig = {
   apiKey: "",
-  model: "google/gemini-2.5-flash",
+  model: "google/gemini-3.8-flash",
   customModel: "",
   decisionIntervalMs: 2400,
   visionEnabled: false,
@@ -112,13 +128,51 @@ export function loadOpenRouterConfig(): OpenRouterConfig {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_OPENROUTER_CONFIG;
     const parsed = JSON.parse(raw) as Partial<OpenRouterConfig>;
-    return {
+    const merged: OpenRouterConfig = {
       ...DEFAULT_OPENROUTER_CONFIG,
       ...parsed,
     };
+    if (merged.model && DEPRECATED_MODEL_MAP[merged.model]) {
+      merged.model = DEPRECATED_MODEL_MAP[merged.model];
+      saveOpenRouterConfig(merged);
+    }
+    return merged;
   } catch {
     return DEFAULT_OPENROUTER_CONFIG;
   }
+}
+
+export interface LiveOpenRouterModel {
+  id: string;
+  name: string;
+  isFree: boolean;
+  supportsVision: boolean;
+}
+
+export async function fetchLiveOpenRouterModels(): Promise<LiveOpenRouterModel[]> {
+  const res = await fetch("https://openrouter.ai/api/v1/models");
+  if (!res.ok) {
+    throw new Error(`无法拉取 OpenRouter 模型列表 (HTTP ${res.status})`);
+  }
+  const json = (await res.json()) as {
+    data?: Array<{
+      id: string;
+      name?: string;
+      pricing?: { prompt?: string };
+      architecture?: { input_modalities?: string[] };
+    }>;
+  };
+  const list = json.data ?? [];
+  return list
+    .filter((m) => m.id && !m.id.endsWith(":batch") && !m.id.endsWith(":tee"))
+    .map((m) => ({
+      id: m.id,
+      name: m.name || m.id,
+      isFree: m.id.endsWith(":free") || m.id === "openrouter/free" || m.pricing?.prompt === "0",
+      supportsVision: Boolean(
+        m.architecture?.input_modalities?.includes("image")
+      ),
+    }));
 }
 
 export function saveOpenRouterConfig(config: OpenRouterConfig): void {

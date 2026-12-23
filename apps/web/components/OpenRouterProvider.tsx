@@ -3,10 +3,12 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   DEFAULT_OPENROUTER_CONFIG,
+  LiveOpenRouterModel,
   OPENROUTER_MODELS,
   OpenRouterConfig,
   STRATEGY_LABELS,
   StrategyPreset,
+  fetchLiveOpenRouterModels,
   getActiveModel,
   loadOpenRouterConfig,
   saveOpenRouterConfig,
@@ -19,6 +21,8 @@ import {
   EyeOff,
   KeyRound,
   Loader2,
+  RefreshCw,
+  Search,
   Server,
   Sparkles,
   X,
@@ -110,8 +114,37 @@ function OpenRouterSettingsModal({
     ok: boolean;
     message: string;
   } | null>(null);
+  const [liveModels, setLiveModels] = useState<LiveOpenRouterModel[]>([]);
+  const [loadingModels, setLoadingModels] = useState(false);
+  const [modelSearch, setModelSearch] = useState("");
 
   const activeModel = getActiveModel(config);
+
+  const handleLoadLiveModels = async () => {
+    setLoadingModels(true);
+    try {
+      const list = await fetchLiveOpenRouterModels();
+      setLiveModels(list);
+    } catch (err) {
+      setTestResult({
+        ok: false,
+        message: err instanceof Error ? err.message : "拉取模型列表失败",
+      });
+    } finally {
+      setLoadingModels(false);
+    }
+  };
+
+  const filteredLiveModels =
+    modelSearch.trim().length > 0
+      ? liveModels
+          .filter(
+            (m) =>
+              m.id.toLowerCase().includes(modelSearch.toLowerCase()) ||
+              m.name.toLowerCase().includes(modelSearch.toLowerCase())
+          )
+          .slice(0, 12)
+      : liveModels.slice(0, 10);
 
   const handleTest = async () => {
     setTesting(true);
@@ -230,17 +263,79 @@ function OpenRouterSettingsModal({
               })}
             </div>
 
-            <div className="mt-3">
-              <label className="block text-xs text-slate-400 mb-1">
-                或者输入任意自定义 OpenRouter 模型 ID（留空则使用上方选中模型）
-              </label>
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs text-slate-400">
+                  或者输入任意自定义 OpenRouter 模型 ID（或在线搜索全站可用模型）
+                </label>
+                <button
+                  type="button"
+                  onClick={handleLoadLiveModels}
+                  disabled={loadingModels}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:bg-slate-700 disabled:opacity-50 transition"
+                >
+                  <RefreshCw
+                    className={`h-3 w-3 ${loadingModels ? "animate-spin" : ""}`}
+                  />
+                  {liveModels.length > 0
+                    ? `已加载 ${liveModels.length} 个实时模型`
+                    : "拉取 OpenRouter 实时模型"}
+                </button>
+              </div>
               <input
                 type="text"
                 value={config.customModel}
-                onChange={(e) => updateConfig({ customModel: e.target.value })}
-                placeholder="例如：openai/gpt-4.1-mini 或 anthropic/claude-3.7-sonnet"
+                onChange={(e) => {
+                  updateConfig({ customModel: e.target.value });
+                  setTestResult(null);
+                }}
+                placeholder="例如：google/gemini-3.8-flash 或 deepseek/deepseek-v4.1-flash-1214"
                 className="w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 font-mono text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
               />
+
+              {liveModels.length > 0 && (
+                <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 space-y-2">
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+                    <input
+                      type="text"
+                      value={modelSearch}
+                      onChange={(e) => setModelSearch(e.target.value)}
+                      placeholder="搜索实时模型（如 flash / deepseek / free / claude / gpt）"
+                      className="w-full rounded-lg border border-slate-800 bg-slate-900 pl-8 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
+                    />
+                  </div>
+                  <div className="max-h-36 overflow-y-auto space-y-1">
+                    {filteredLiveModels.map((lm) => (
+                      <button
+                        key={lm.id}
+                        type="button"
+                        onClick={() => {
+                          updateConfig({ customModel: lm.id });
+                          setTestResult(null);
+                        }}
+                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-slate-800/80 transition"
+                      >
+                        <span className="font-mono text-slate-200 truncate">
+                          {lm.id}
+                        </span>
+                        <span className="ml-2 shrink-0 flex items-center gap-1">
+                          {lm.isFree && (
+                            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] text-emerald-300">
+                              FREE
+                            </span>
+                          )}
+                          {lm.supportsVision && (
+                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] text-sky-300">
+                              视觉
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
