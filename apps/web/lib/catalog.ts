@@ -1,4 +1,4 @@
-export type CategorySlug = "turn-based" | "tower-defense" | "shooter";
+export type CategorySlug = "sports" | "management" | "tabletop" | "turn-based" | "tower-defense" | "shooter";
 
 export type EngineKind = "turn-based" | "original" | "tower-defense" | "fps-raycast" | "top-shooter";
 
@@ -69,7 +69,50 @@ export const CATEGORIES: GameCategory[] = [
     badgeColor: "text-emerald-300 bg-emerald-500/15 border-emerald-400/30",
     aiFocus: ["路线规划", "空间推理", "攻防时机"],
   },
+  {
+    slug: "sports",
+    name: "体育竞速",
+    enName: "Sports & Racing",
+    tagline: "山谷射箭 · 霓虹赛车",
+    description: "站上山谷箭场，算准侧风再放箭。转战夜间赛道，预判车流，在有限的赛程里用好每一次加速。",
+    accentFrom: "#22d3ee",
+    accentTo: "#ec4899",
+    badgeColor: "text-cyan-300 bg-cyan-500/15 border-cyan-400/30",
+    aiFocus: ["风偏计算", "车道选择", "氮气时机"],
+  },
+  {
+    slug: "management",
+    name: "模拟经营",
+    enName: "Management",
+    tagline: "面包烘焙 · 海岛供电",
+    description: "用订单安排每天的烘焙计划，或根据天气预报调度海岛电力。今天留下的库存和电量，明天都能派上用场。",
+    accentFrom: "#fbbf24",
+    accentTo: "#ea580c",
+    badgeColor: "text-amber-300 bg-amber-500/15 border-amber-400/30",
+    aiFocus: ["库存管理", "供需预测", "应急储备"],
+  },
+  {
+    slug: "tabletop",
+    name: "桌面对战",
+    enName: "Cards & Boards",
+    tagline: "属性卡牌 · 夹击翻子",
+    description: "用五张符文牌争夺三场胜利，或在玉石棋盘上夹击翻子。先看对手下一步能做什么，再决定是否抢下眼前的分数。",
+    accentFrom: "#c084fc",
+    accentTo: "#818cf8",
+    badgeColor: "text-purple-300 bg-purple-500/15 border-purple-400/30",
+    aiFocus: ["手牌分配", "预测反击", "角落争夺"],
+  },
 ];
+
+function originalGame(game: Omit<GameDefinition, "engine" | "sourceRepo" | "sourceUrl" | "techInspiration">): GameDefinition {
+  return {
+    ...game,
+    engine: "turn-based",
+    sourceRepo: "GoalGazer / " + game.id,
+    sourceUrl: `https://github.com/wu55246842/GoalGazer/blob/main/apps/web/games/${game.id}.ts`,
+    techInspiration: "GoalGazer 原创 · " + game.tagline,
+  };
+}
 
 export const GAMES: GameDefinition[] = [
   // ================= TOWER DEFENSE (5) =================
@@ -289,6 +332,54 @@ export const GAMES: GameDefinition[] = [
     aiCapabilities: ["PULSE", "GUARD", "CANNON"],
     decisionHint: "AI 按预告的敌方动作选择攻防策略，每回合选择一个动作。",
   },
+  originalGame({
+    id: "wind-archer", category: "sports", name: "Wind Valley", cnName: "岚谷箭场",
+    tagline: "随风修正 · 五箭争环",
+    description: "山谷里的风向每箭都会变化。根据距离和靶偏修正瞄点，五箭合计达到 42 环即可获胜。",
+    difficulty: "简单", accentHex: "#ffcf76", secondaryHex: "#5b9dd8",
+    features: ["五箭赛制", "风力变化", "落点记录"], aiCapabilities: ["SHOOT"],
+    decisionHint: "AI 根据风力、靶偏与距离选择本箭的水平修正量。",
+  }),
+  originalGame({
+    id: "neon-sprint", category: "sports", name: "Neon Sprint", cnName: "霓虹飞驰",
+    tagline: "三车道 · 夜间冲刺",
+    description: "在七段赛道里跑满 12 公里。绕过红车、驶上加速带，合理安排两次氮气加速。撞车两次即出局。",
+    difficulty: "中等", accentHex: "#68ecff", secondaryHex: "#ec4899",
+    features: ["变道超车", "加速带", "氮气冲刺"], aiCapabilities: ["DRIVE","BOOST"],
+    decisionHint: "AI 在每段开始前读取路况，选择车道和加速时机。",
+  }),
+  originalGame({
+    id: "sunrise-bakery", category: "management", name: "Sunrise Bakery", cnName: "晨光面包房",
+    tagline: "每日一炉 · 六日营业",
+    description: "法棍、甜圈、草莓卷每天只能烤一款。提前安排库存，六天内满足至少 16 份订单。",
+    difficulty: "中等", accentHex: "#ffc67e", secondaryHex: "#fb7185",
+    features: ["三种烘焙", "库存结转", "营业额计分"], aiCapabilities: ["BAKE"],
+    decisionHint: "AI 比较现有库存与未来订单，决定今天烤什么。",
+  }),
+  originalGame({
+    id: "tide-grid", category: "management", name: "Tidal Microgrid", cnName: "潮汐电站",
+    tagline: "风光发电 · 海岛保供",
+    description: "为海岛连续供电七天。在风电和光伏之间切换，用有限的蓄电和一次应急机会度过低发电日。",
+    difficulty: "简单", accentHex: "#77efd7", secondaryHex: "#0891b2",
+    features: ["七日预报", "电池储能", "应急电源"], aiCapabilities: ["WIND","SOLAR"],
+    decisionHint: "AI 每天根据发电预报、用电量和蓄电余额选择电源。",
+  }),
+  originalGame({
+    id: "rune-trials", category: "tabletop", name: "Rune Trials", cnName: "符文擂台",
+    tagline: "五局三胜 · 场地加成",
+    description: "五张牌各用一次。同属性场地能让弱牌反胜，强牌也可能需要留到决胜局。",
+    difficulty: "中等", accentHex: "#efbaff", secondaryHex: "#a855f7",
+    features: ["三种属性", "对手预告", "连胜加分"], aiCapabilities: ["CAST"],
+    decisionHint: "AI 结合后续场地和对手战力，从剩余手牌中选一张。",
+  }),
+  originalGame({
+    id: "jade-lines", category: "tabletop", name: "Jade Lines", cnName: "玉石弈境",
+    tagline: "横竖夹击 · 金角双分",
+    description: "青白双方轮流在四乘四棋盘上落子。夹住一行或一列敌子即可翻色，金框角落价值双倍，终局高分方获胜。",
+    difficulty: "硬核", accentHex: "#89e9be", secondaryHex: "#b45309",
+    features: ["自动对手", "双分角落", "翻子连击"], aiCapabilities: ["PLACE"],
+    decisionHint: "AI 执青先行，每次白方回应后重新分析可落子位置。",
+  }),
 ];
 
 export function getCategoryBySlug(slug: string): GameCategory | undefined {

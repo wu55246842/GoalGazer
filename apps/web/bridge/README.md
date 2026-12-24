@@ -13,7 +13,9 @@
 
 在 [games](../games) 中编写工厂函数，每局创建全新的 `Challenge` 实例，交给 [mount](../games/rounds.ts) 管理。实现 `state()` 和 `choices()` 提供局面和合法动作，使用 `play()` 更新本局状态，`draw()` 负责绘制。共用运行时校验动作、计算回合数、处理暂停重置和截图，并在胜利、无合法动作或回合耗尽时结束。参见[星潮航线](../games/star-route.ts)。
 
-在目录中设置 `engine: "turn-based"` 和游戏信息，将 id 加入构建脚本的回合游戏列表，并在 [challenges.spec.ts](../tests/challenges.spec.ts) 中验证自动游玩。
+在目录中设置 `engine: "turn-based"` 和游戏信息，将 id 加入构建脚本的回合游戏列表，并参照 [challenges.spec.ts](../tests/challenges.spec.ts) 和 [expansion.spec.ts](../tests/expansion.spec.ts) 验证自动游玩。
+
+在 `apps/web` 下先运行 `npm run games`，再用 `node scripts/preview-games.mjs` 通过 Playwright 导出原创游戏开局画布到 `public/previews/`。该脚本会刷新所有原创游戏预览，随机开局可能有所不同。仅提交需要更新的预览。首页展示目录中最后六款逐回合游戏。
 
 ## 适配器约定
 

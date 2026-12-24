@@ -27,10 +27,10 @@ test.beforeEach(async ({ page }) => {
 test("回合挑战入口与移动端布局", async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByText("共 3 大类型 · 12 款游戏")).toBeVisible();
+  await expect(page.getByText("共 6 大类型 · 18 款游戏")).toBeVisible();
   await page.locator('main a[href="/category/turn-based"]').click();
   for (const id of ids) {
-    await page.locator('a[href="/play/' + id + '"]').click();
+    await page.locator('a[href="/play/' + id + '"]').last().click();
     await expect(start(page)).toBeEnabled();
     await expect(frame(page).getByRole("button", { name: "启动 AI" })).toBeVisible();
     await page.evaluate(() => scrollTo(0, 0));

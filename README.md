@@ -4,9 +4,9 @@
 
 - 浏览器将配置保存在主站的 `localStorage`。默认直连 OpenRouter，也可选择站内代理。直连网络失败时会尝试代理，此时密钥随请求经由本站服务器转发。
 - 开启视觉模式后，可向支持图片的模型附加战场画布截图。菜单和选卡等 HTML 界面的信息通过结构化状态提供。
-- 荒原哨站运行上游原版，和三款原创回合挑战共用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
+- 荒原哨站运行上游原版，和九款逐回合决策的原创游戏共用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
 
-## 收录游戏（共 12 款）
+## 收录游戏（6 个分类，共 18 款）
 
 ### 塔防策略 (Tower Defense)
 1. **Princeton Tower Defense**（普林斯顿校园塔防）— 灵感源自 `Kevin-Liu-01/Princeton-Tower-Defense`
@@ -26,7 +26,21 @@
 11. [萤火庭院](https://goalgazer.xyz/play/glow-garden) · 每步翻转一朵花及其上下左右的邻花，在八步内点亮全部十六朵花。
 12. [熔炉机甲](https://goalgazer.xyz/play/forge-duel) · 根据敌方攻击预告选择速射、护盾或重炮，在十回合内击败守卫。
 
-[这三款原创游戏](https://goalgazer.xyz/category/turn-based)每回合向模型发送当前局面与可选动作。模型给出合法动作后对局才会推进。暂停可取消请求，继续时会重新决策。重试可能产生额外的模型费用。
+### 体育竞速 (Sports & Racing)
+13. [岚谷箭场](https://goalgazer.xyz/play/wind-archer) · 结合风向、距离和靶偏修正瞄点，五箭合计达到 42 环。
+14. [霓虹飞驰](https://goalgazer.xyz/play/neon-sprint) · 在三条车道间避让红车，利用氮气和加速带，在七段赛程中跑满 12 公里。
+
+### 模拟经营 (Management)
+15. [晨光面包房](https://goalgazer.xyz/play/sunrise-bakery) · 每天烤一炉面包，靠跨日库存完成六天内的 16 份订单。
+16. [潮汐电站](https://goalgazer.xyz/play/tide-grid) · 切换风电和光伏，配合电池和一次应急供电，保持海岛七天不断电。
+
+### 桌面对战 (Cards & Boards)
+17. [符文擂台](https://goalgazer.xyz/play/rune-trials) · 匹配符文属性，让手牌获得场地加成，先胜三局即可获胜。
+18. [玉石弈境](https://goalgazer.xyz/play/jade-lines) · 青白双方交替落子，横竖夹击翻子，争夺双分角落，终局分高者胜。
+
+## 逐回合决策
+
+回合挑战、体育竞速、模拟经营和桌面对战共九款原创游戏，每回合向模型发送当前局面与可选动作。模型给出合法动作后对局才会推进。暂停可取消请求，继续时会重新决策。重试可能产生额外的模型费用。
 
 ## 荒原哨站
 
@@ -54,4 +68,4 @@ npm run build
 npm test
 ```
 
-已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败、三款回合挑战的通关与重开，以及其余八款游戏的基本操作。设置环境变量 `GOALGAZER_LIVE=1` 后，测试会改用线上站点 `https://goalgazer.xyz`，仍会拦截模型请求。
+已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败、九款原创游戏的通关与重开、移动端导航和预览图，以及其余八款游戏的基本操作。设置环境变量 `GOALGAZER_LIVE=1` 后，测试会改用线上站点 `https://goalgazer.xyz`，仍会拦截模型请求。

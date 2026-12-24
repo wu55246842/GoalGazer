@@ -1,18 +1,17 @@
 "use client";
 
 import React from "react";
+import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
+import Image from "next/image";
 import { CATEGORIES, GAMES, getGamesByCategory } from "@/lib/catalog";
 import { useOpenRouter } from "@/components/OpenRouterProvider";
 import {
   ArrowRight,
   Bot,
   Cpu,
-  Crosshair,
   KeyRound,
   Play,
-  Shield,
-  Puzzle,
   Sparkles,
   Terminal,
   Zap,
@@ -22,9 +21,9 @@ export default function HomePage() {
   const { hasApiKey, activeModel, setIsSettingsOpen } = useOpenRouter();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
       {/* Hero Header */}
-      <section className="text-center max-w-3xl mx-auto mb-12">
+      <section className="text-center max-w-3xl mx-auto mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold text-sky-300 mb-5">
           <Sparkles className="h-3.5 w-3.5" />
           <span>OpenRouter LLM 驱动 · 100% AI 自动游玩</span>
@@ -47,10 +46,10 @@ export default function HomePage() {
         <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-3 backdrop-blur">
           {hasApiKey ? (
             <>
-              <span className="inline-flex items-center gap-2 text-xs text-emerald-300 font-medium">
+              <span className="inline-flex min-w-0 flex-wrap justify-center items-center gap-2 text-xs text-emerald-300 font-medium">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                OpenRouter 已就绪 · 当前模型：
-                <code className="rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">
+                OpenRouter 已就绪
+                <code className="max-w-full break-all rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">
                   {activeModel}
                 </code>
               </span>
@@ -80,6 +79,25 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section aria-labelledby="latest" className="mb-10">
+        <h2 id="latest" className="mb-4 flex items-center gap-2.5 text-xl font-bold text-white">
+          <Sparkles className="h-5 w-5 text-amber-300" />最近上架
+        </h2>
+        <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-6">
+          {GAMES.filter(game => game.engine === "turn-based").slice(-6).map(game => (
+            <Link key={game.id} href={`/play/${game.id}`}
+              className="group overflow-hidden rounded-xl border border-slate-800 bg-[#0d1426] transition hover:-translate-y-1 hover:border-sky-400/60">
+              <Image src={`/previews/${game.id}.webp`} alt="" unoptimized width={1260} height={819}
+                className="w-full" />
+              <span className="flex items-center justify-center gap-2 py-2 text-xs font-semibold text-white sm:py-3 sm:text-sm">
+                <Play className="hidden h-3.5 w-3.5 sm:block" style={{color: game.accentHex}} />
+                {game.cnName}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* Main Category Selection Cards */}
       <section className="mb-14">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
@@ -97,10 +115,10 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {CATEGORIES.map((cat) => {
             const catGames = getGamesByCategory(cat.slug);
-            const Icon = cat.slug === "tower-defense" ? Shield : cat.slug === "turn-based" ? Puzzle : Crosshair;
+            const Icon = categoryIcons[cat.slug];
 
             return (
               <Link
@@ -235,7 +253,7 @@ export default function HomePage() {
               2. 实时态势感知 + 多模态可选
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              引擎实时向 LLM 输出结构化战场态势（血量、金币、空位覆盖分、敌军雷达、肉鸽卡牌），可选附加画布截图。
+              游戏把敌军位置、库存、天气或手牌等当前信息发送给模型，也可以附上游戏截图。
             </p>
           </div>
 
@@ -247,7 +265,7 @@ export default function HomePage() {
               3. 查看 AI 决策与执行结果
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              控制台记录每次决策的战术理由、执行结果、延迟和 Token 用量。荒原哨站仅在升级选卡时请求模型。
+              控制台记录每次决策的理由、执行结果、延迟和 Token 用量。荒原哨站仅在升级选卡时请求模型。
             </p>
           </div>
         </div>

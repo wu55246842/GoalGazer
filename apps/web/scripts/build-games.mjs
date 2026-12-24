@@ -62,7 +62,10 @@ await writeFile(out + "/barrens-outpost.json", JSON.stringify({
 await writeFile(out + "/barrens-outpost.LICENSE.txt", files.LICENSE);
 
 const shell = await readFile("games/shell.html", "utf8");
-for (const id of ["star-route", "glow-garden", "forge-duel"]) {
+for (const id of [
+  "star-route", "glow-garden", "forge-duel",
+  "wind-archer", "neon-sprint", "sunrise-bakery", "tide-grid", "rune-trials", "jade-lines",
+]) {
   const bundle = await build({
     entryPoints: ["games/" + id + ".ts"], bundle: true, write: false,
     format: "iife", target: "es2020", charset: "utf8",

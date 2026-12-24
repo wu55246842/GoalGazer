@@ -1,4 +1,6 @@
 import React from "react";
+import Image from "next/image";
+import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -10,11 +12,8 @@ import {
   ArrowLeft,
   Bot,
   ChevronRight,
-  Crosshair,
   ExternalLink,
   Play,
-  Shield,
-  Puzzle,
   Sparkles,
 } from "lucide-react";
 
@@ -33,8 +32,7 @@ export default function CategoryPage({
   }
 
   const games = getGamesByCategory(category.slug);
-  const icons = { "tower-defense": Shield, shooter: Crosshair, "turn-based": Puzzle };
-  const CategoryIcon = icons[category.slug];
+  const CategoryIcon = categoryIcons[category.slug];
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -55,7 +53,7 @@ export default function CategoryPage({
         <div className="flex flex-wrap items-center gap-2">
           {CATEGORIES.map((c) => {
             const active = c.slug === category.slug;
-            const Icon = icons[c.slug];
+            const Icon = categoryIcons[c.slug];
             return (
               <Link
                 key={c.slug}
@@ -111,15 +109,21 @@ export default function CategoryPage({
       </div>
 
       {/* Games Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${games.length > 2 ? "lg:grid-cols-3" : ""} gap-6`}>
         {games.map((game, index) => (
           <div
             key={game.id}
             className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0d1426]/95 transition duration-300 hover:-translate-y-1 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10"
           >
+            {game.engine === "turn-based" && (
+              <Link href={`/play/${game.id}`} aria-label={`预览并进入${game.cnName}`} className="relative block overflow-hidden">
+                <Image src={`/previews/${game.id}.webp`} alt={game.cnName + "开局画面"} width={1260} height={819}
+                  unoptimized className="w-full transition-transform duration-500 group-hover:scale-[1.025]" />
+              </Link>
+            )}
             {/* Visual Header Artwork */}
             <div
-              className="relative h-36 p-5 flex flex-col justify-between overflow-hidden"
+              className={`relative p-5 flex flex-col justify-between overflow-hidden ${game.engine === "turn-based" ? "gap-3" : "h-36"}`}
               style={{
                 background: `linear-gradient(135deg, ${game.accentHex}30 0%, #091021 65%, ${game.secondaryHex}28 100%)`,
               }}
