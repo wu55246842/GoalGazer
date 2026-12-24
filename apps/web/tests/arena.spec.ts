@@ -338,3 +338,50 @@ test("通用接口可驱动另一种动作并收到胜利回执", async ({ page 
   await expect(page.getByText("victory", { exact: true })).toBeVisible();
   await expect(start(page)).toBeEnabled();
 });
+
+test("选卡回复截断后只重试一次，同一手牌只执行一次并累计用量", async ({ page }) => {
+  const requests: Route[] = [];
+  await page.route(endpoint, async route => { requests.push(route); });
+  await openGame(page);
+  await start(page).click();
+  await expect(game(page).locator("#hud")).toBeVisible();
+  await advance(page);
+  await expect.poll(() => requests.length).toBe(1);
+  const first = requests[0].request().postDataJSON();
+  expect(first.response_format.type).toBe("json_object");
+  await requests[0].fulfill({ json: {
+    choices: [{ finish_reason: "length", message: { content: '```json\n{"action":"PICK_CARD","cardIndex' } }],
+    usage: { total_tokens: 320 },
+  } });
+  await expect.poll(() => requests.length).toBe(2);
+  const retry = requests[1].request().postDataJSON();
+  expect(retry.max_tokens).toBeGreaterThan(first.max_tokens);
+  expect(retry.messages[1].content.split("\n")[0]).toEqual(first.messages[1].content.split("\n")[0]);
+  await requests[1].fulfill({ json: {
+    choices: [{finish_reason: "stop",message:{content:'```json\n{"action":"PICK_CARD","cardIndex":1}\n```'}}],
+    usage: {total_tokens:123},
+  } });
+  await expect(page.getByText(/已自动重试一次 · 第 2 级/)).toBeVisible();
+  await expect(page.getByText("443",{exact:true})).toBeVisible();
+  await expect(pause(page)).toBeEnabled();
+  await advance(page);
+  await expect.poll(() => requests.length).toBe(3);
+  const cards = await game(page).locator(".card-name").allTextContents();
+  for (const i of [2,3]) {
+    await expect.poll(() => requests.length).toBe(i+1);
+    await requests[i].fulfill({ json: {
+      choices: [{ message: {content:'{"unfinished":{"action":"PICK_CARD","cardIndex":1}'} }],
+    } });
+  }
+  await expect(page.getByText(/自动重试一次后仍未成功/)).toBeVisible();
+  expect(requests).toHaveLength(4);
+  await expect(resume(page)).toBeVisible();
+  expect(await game(page).locator(".card-name").allTextContents()).toEqual(cards);
+  await resume(page).click();
+  await expect.poll(() => requests.length).toBe(5);
+  await requests[4].fulfill({status:400,json:{error:{message:"response_format unsupported"}}});
+  await expect.poll(() => requests.length).toBe(6);
+  expect(requests[5].request().postDataJSON().response_format).toBeUndefined();
+  await respond(requests[5],0);
+  await expect(page.getByText(/第 3 级 · 已装配/)).toBeVisible();
+});

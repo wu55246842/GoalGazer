@@ -194,11 +194,13 @@ export interface AIDecisionRequest {
   systemPrompt: string;
   statePrompt: string;
   imageDataUrl?: string | null;
+  onUsage?(tokens: number): void;
   signal?: AbortSignal;
 }
 
 export interface AIDecisionResult {
   action: Record<string, unknown>;
+  retried: boolean;
   rawText: string;
   model: string;
   latencyMs: number;
@@ -207,46 +209,29 @@ export interface AIDecisionResult {
   totalTokens: number;
 }
 
-function extractJsonObject(text: string): Record<string, unknown> {
+// Strip only a whole Markdown wrapper. Never complete a partial instruction or
+// promote a nested object from a truncated response to an executable action.
+function extractAction(text: string): Record<string, unknown> | null {
   const trimmed = text.trim();
-  // 1. Direct parse
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   try {
-    const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, unknown>;
-    }
+    const obj = JSON.parse(fenced?.[1] ?? trimmed);
+    return obj && typeof obj === "object" && !Array.isArray(obj) &&
+      typeof obj.action === "string" && obj.action.trim() ? obj : null;
   } catch {
-    // continue
+    return null;
   }
+}
 
-  // 2. Code fence ```json ... ```
-  const fenceMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenceMatch && fenceMatch[1]) {
-    try {
-      const parsed = JSON.parse(fenceMatch[1].trim());
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      // continue
-    }
-  }
-
-  // 3. Outermost { ... }
-  const start = trimmed.indexOf("{");
-  const end = trimmed.lastIndexOf("}");
-  if (start !== -1 && end > start) {
-    try {
-      const parsed = JSON.parse(trimmed.slice(start, end + 1));
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      // continue
-    }
-  }
-
-  throw new Error(`LLM 返回的内容不是合法 JSON：${trimmed.slice(0, 140)}`);
+interface Completion {
+  model?: string;
+  error?: { message?: string } | string;
+  choices?: Array<{
+    finish_reason?: string;
+    error?: { message?: string };
+    message?: { content?: string | {type: string; text?: string}[]; refusal?: string };
+  }>;
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 }
 
 async function callOpenRouterEndpoint(
@@ -305,82 +290,68 @@ export async function requestAIDecision(
   const model = getActiveModel(config);
   const strategyHint = STRATEGY_LABELS[config.strategy]?.promptHint ?? "";
 
-  const userContent: unknown =
-    config.visionEnabled && imageDataUrl
-      ? [
-          {
-            type: "text",
-            text: `${statePrompt}\n\n[战术风格偏好] ${strategyHint}\n请严格只输出一个 JSON 对象，不要包含额外解释文本。`,
-          },
-          {
-            type: "image_url",
-            image_url: { url: imageDataUrl },
-          },
-        ]
-      : `${statePrompt}\n\n[战术风格偏好] ${strategyHint}\n请严格只输出一个 JSON 对象，不要包含额外解释文本。`;
-
-  const payload: Record<string, unknown> = {
-    model,
-    temperature: config.temperature,
-    max_tokens: 320,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userContent },
-    ],
-  };
-
   const startedAt = performance.now();
-  const res = await callOpenRouterEndpoint(
-    payload,
-    apiKey,
-    config.useServerProxy,
-    signal
-  );
-  const latencyMs = Math.round(performance.now() - startedAt);
-
-  if (!res.ok) {
-    let errText = `HTTP ${res.status}`;
-    try {
-      const errJson = (await res.json()) as {
-        error?: { message?: string } | string;
-      };
-      if (typeof errJson.error === "string") {
-        errText = errJson.error;
-      } else if (errJson.error?.message) {
-        errText = errJson.error.message;
+  let promptTokens = 0, completionTokens = 0, totalTokens = 0;
+  let jsonMode = true;
+  let retried = false;
+  // One retry for malformed output, using exactly the same turn and abort signal.
+  // A provider rejecting JSON mode before inference can fall back to plain text once.
+  while (true) {
+    signal?.throwIfAborted();
+    const instruction = retried
+      ? "上次输出不完整。重新选择，仅输出必要的动作字段，省略 reasoning，不要使用代码块。"
+      : "仅输出一个 JSON 动作对象，不要使用代码块。reasoning 可选，限一句短句。";
+    const text = `${statePrompt}\n\n[战术风格偏好] ${strategyHint}\n${instruction}`;
+    const content = config.visionEnabled && imageDataUrl
+      ? [{ type: "text", text }, { type: "image_url", image_url: { url: imageDataUrl } }]
+      : text;
+    const res = await callOpenRouterEndpoint({
+      model,
+      temperature: retried ? 0 : config.temperature,
+      max_tokens: retried ? 2048 : 1024,
+      ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+      messages: [{ role: "system", content: systemPrompt }, { role: "user", content }],
+    }, apiKey, config.useServerProxy, signal);
+    const data: Completion = await res.json().catch(() => ({}));
+    signal?.throwIfAborted();
+    const choice = data.choices?.[0];
+    const error = typeof data.error === "string" ? data.error : data.error?.message;
+    if (!res.ok || data.error || choice?.error || choice?.finish_reason === "error") {
+      const detail = error || choice?.error?.message || "服务未返回可用结果";
+      if (jsonMode && [400, 404, 422].includes(res.status) &&
+          /response[_ ]?format|json[_ ]?(object|mode)|structured outputs?/i.test(detail)) {
+        jsonMode = false;
+        continue;
       }
-    } catch {
-      // ignore parse error
+      throw new Error(`OpenRouter 调用失败 (${res.status}): ${detail}`);
     }
-    throw new Error(`OpenRouter 调用失败 (${res.status}): ${errText}`);
+    const usage = data.usage;
+    const tokens = usage?.total_tokens ?? ((usage?.prompt_tokens ?? 0) + (usage?.completion_tokens ?? 0));
+    totalTokens += tokens;
+    promptTokens += usage?.prompt_tokens ?? 0;
+    completionTokens += usage?.completion_tokens ?? 0;
+    req.onUsage?.(tokens);
+    if (choice?.message?.refusal || choice?.finish_reason === "content_filter") {
+      throw new Error("模型拒绝了本次请求，已暂停托管。");
+    }
+    const response = choice?.message?.content;
+    const rawText = Array.isArray(response)
+      ? response.filter(part => part.type === "text").map(part => part.text).join("")
+      : typeof response === "string" ? response : "";
+    const truncated = choice?.finish_reason === "length";
+    const action = truncated ? null : extractAction(rawText);
+    if (action) {
+      return {
+        action, rawText, retried, model: data.model ?? model, promptTokens, completionTokens, totalTokens,
+        latencyMs: Math.round(performance.now() - startedAt),
+      };
+    }
+    if (retried) {
+      const reason = truncated ? "模型回复被截断" : "未收到完整的 JSON 动作";
+      throw new Error(reason + "，自动重试一次后仍未成功。未执行动作，请继续托管或更换模型。");
+    }
+    retried = true;
   }
-
-  const data = (await res.json()) as {
-    model?: string;
-    choices?: Array<{ message?: { content?: string } }>;
-    usage?: {
-      prompt_tokens?: number;
-      completion_tokens?: number;
-      total_tokens?: number;
-    };
-  };
-
-  const rawText = data.choices?.[0]?.message?.content ?? "";
-  if (!rawText) {
-    throw new Error("OpenRouter 返回了空内容，请检查模型是否可用。");
-  }
-
-  const action = extractJsonObject(rawText);
-
-  return {
-    action,
-    rawText,
-    model: data.model ?? model,
-    latencyMs,
-    promptTokens: data.usage?.prompt_tokens ?? 0,
-    completionTokens: data.usage?.completion_tokens ?? 0,
-    totalTokens: data.usage?.total_tokens ?? 0,
-  };
 }
 
 export async function testOpenRouterConnection(

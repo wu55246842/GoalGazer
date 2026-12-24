@@ -157,6 +157,9 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
         statePrompt,
         imageDataUrl: snapshot,
         signal: controller.signal,
+        onUsage: tokens => {
+          if (!controller.signal.aborted) setTotalTokens(prev => prev + tokens);
+        },
       });
 
       if (controller.signal.aborted || engineRef.current !== engine) return false;
@@ -173,7 +176,6 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
 
       setDecisionCount(prev => prev + 1);
       setTotalLatency(prev => prev + res.latencyMs);
-      setTotalTokens((prev) => prev + res.totalTokens);
 
       setLogs((prev) => [
         {
@@ -181,7 +183,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           time: nowStr,
           actionName,
           reasoning,
-          resultText: exec.summary,
+          resultText: (res.retried ? "已自动重试一次 · " : "") + exec.summary,
           ok: exec.ok,
           latencyMs: res.latencyMs,
           tokens: res.totalTokens,
