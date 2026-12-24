@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081322;color:#f1f5f9;font:14px system-ui,"Microsoft Yahei",sans-serif}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;padding:0 clamp(12px,3vw,32px)}
+header{height:62px;background:linear-gradient(105deg,color-mix(in srgb,var(--accent) 11%,#071121),#0a1324)}
+h1{font-size:clamp(18px,3.6vw,23px);margin:0;letter-spacing:.05em}
+small{font:bold 10px monospace;color:var(--accent);letter-spacing:.16em}
+button{font:600 13px system-ui;border:none;background:var(--accent);color:#091523;padding:9px 17px;border-radius:8px;cursor:pointer}
+button:hover{filter:brightness(1.12)}button:focus-visible{outline:2px solid white}
+section{height:52px;background:#111e2f;border-block:1px solid #ffffff12}
+section div{display:grid;gap:2px;color:#a1b6c8;font-size:11px}
+b{font:600 clamp(14px,2.4vw,18px) monospace;color:var(--accent);font-variant-numeric:tabular-nums}
+canvas{width:100%;display:block;aspect-ratio:840/546}
+footer{height:74px;flex-direction:column;align-items:start;justify-content:center;gap:4px;background:#0c1828;font-size:clamp(12px,2vw,14px)}
+#result{font-weight:600;color:var(--accent)}#goal{color:#b7c7da;line-height:1.45}
+</style>
+</head>
+<body>
+<header><div><small></small><h1></h1></div><button>启动 AI</button></header>
+<section aria-label="实时数据"></section>
+<canvas width="1260" height="819"></canvas>
+<footer><div id="result" role="status"></div><div id="goal"></div></footer>
+<script>/* GAME */</script>
+</body></html>

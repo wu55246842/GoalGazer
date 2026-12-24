@@ -12,6 +12,7 @@ import {
   KeyRound,
   Play,
   Shield,
+  Puzzle,
   Sparkles,
   Terminal,
   Zap,
@@ -81,7 +82,7 @@ export default function HomePage() {
 
       {/* Main Category Selection Cards */}
       <section className="mb-14">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
               <Zap className="h-5 w-5 text-sky-400" />
@@ -96,10 +97,10 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {CATEGORIES.map((cat) => {
             const catGames = getGamesByCategory(cat.slug);
-            const isTD = cat.slug === "tower-defense";
+            const Icon = cat.slug === "tower-defense" ? Shield : cat.slug === "turn-based" ? Puzzle : Crosshair;
 
             return (
               <Link
@@ -128,17 +129,7 @@ export default function HomePage() {
                         background: `linear-gradient(135deg, ${cat.accentFrom}33, ${cat.accentTo}33)`,
                       }}
                     >
-                      {isTD ? (
-                        <Shield
-                          className="h-7 w-7"
-                          style={{ color: cat.accentFrom }}
-                        />
-                      ) : (
-                        <Crosshair
-                          className="h-7 w-7"
-                          style={{ color: cat.accentFrom }}
-                        />
-                      )}
+                      <Icon className="h-7 w-7" style={{ color: cat.accentFrom }} />
                     </div>
 
                     <div className="flex items-center gap-2">

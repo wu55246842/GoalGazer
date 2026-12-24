@@ -4,9 +4,9 @@
 
 - 浏览器将配置保存在主站的 `localStorage`。默认直连 OpenRouter，也可选择站内代理。直连网络失败时会尝试代理，此时密钥随请求经由本站服务器转发。
 - 开启视觉模式后，可向支持图片的模型附加战场画布截图。菜单和选卡等 HTML 界面的信息通过结构化状态提供。
-- 荒原哨站运行上游原版，使用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
+- 荒原哨站运行上游原版，和三款原创回合挑战共用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
 
-## 收录游戏（共 9 款）
+## 收录游戏（共 12 款）
 
 ### 塔防策略 (Tower Defense)
 1. **Princeton Tower Defense**（普林斯顿校园塔防）— 灵感源自 `Kevin-Liu-01/Princeton-Tower-Defense`
@@ -20,6 +20,13 @@
 7. **Enari Arena**（CS 风格 3D 竞技场）— 灵感源自 `iErcann/enari-engine`
 8. **Top-Shooter**（俯视角肉鸽射击）— 灵感源自 `wanglongxiao/top-shooter`
 9. **Doom Dungeon**（复古地牢 3D FPS）— 灵感源自 `Rodgervvv/game-doom-dungeon`
+
+### 回合挑战 (Turn-based Challenges)
+10. [星潮航线](https://goalgazer.xyz/play/star-route) · 在八步内收集两枚信标并抵达星门，中途可以补给一次。
+11. [萤火庭院](https://goalgazer.xyz/play/glow-garden) · 每步翻转一朵花及其上下左右的邻花，在八步内点亮全部十六朵花。
+12. [熔炉机甲](https://goalgazer.xyz/play/forge-duel) · 根据敌方攻击预告选择速射、护盾或重炮，在十回合内击败守卫。
+
+[这三款原创游戏](https://goalgazer.xyz/category/turn-based)每回合向模型发送当前局面与可选动作。模型给出合法动作后对局才会推进。暂停可取消请求，继续时会重新决策。重试可能产生额外的模型费用。
 
 ## 荒原哨站
 
@@ -47,4 +54,4 @@ npm run build
 npm test
 ```
 
-已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败和其余八款游戏的基本操作。
+已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败、三款回合挑战的通关与重开，以及其余八款游戏的基本操作。设置环境变量 `GOALGAZER_LIVE=1` 后，测试会改用线上站点 `https://goalgazer.xyz`，仍会拦截模型请求。

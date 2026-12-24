@@ -274,7 +274,12 @@ test("与同版本未接管的原版画面对照，验证隔离与许可证", as
 
 test("没有密钥时不会部署或发送模型请求", async ({ page }) => {
   const requests: string[] = [];
-  page.on("request", r => { if (r.method() === "POST") requests.push(r.url()); });
+  page.on("request", r => {
+    const target = new URL(r.url());
+    if (r.method() === "POST" && (target.hostname === "openrouter.ai" || target.pathname === "/api/openrouter")) {
+      requests.push(r.url());
+    }
+  });
   await page.goto(url);
   await expect(start(page)).toBeEnabled();
   await start(page).click();

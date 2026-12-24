@@ -14,6 +14,7 @@ import {
   ExternalLink,
   Play,
   Shield,
+  Puzzle,
   Sparkles,
 } from "lucide-react";
 
@@ -32,7 +33,8 @@ export default function CategoryPage({
   }
 
   const games = getGamesByCategory(category.slug);
-  const isTD = category.slug === "tower-defense";
+  const icons = { "tower-defense": Shield, shooter: Crosshair, "turn-based": Puzzle };
+  const CategoryIcon = icons[category.slug];
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
@@ -50,24 +52,21 @@ export default function CategoryPage({
           <span className="font-semibold text-white">{category.name}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {CATEGORIES.map((c) => {
             const active = c.slug === category.slug;
+            const Icon = icons[c.slug];
             return (
               <Link
                 key={c.slug}
                 href={`/category/${c.slug}`}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-2 sm:px-3.5 py-1.5 text-xs font-semibold transition ${
                   active
                     ? "border-sky-400/50 bg-sky-500/15 text-sky-300"
                     : "border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white"
                 }`}
               >
-                {c.slug === "tower-defense" ? (
-                  <Shield className="h-3.5 w-3.5" />
-                ) : (
-                  <Crosshair className="h-3.5 w-3.5" />
-                )}
+                <Icon className="h-3.5 w-3.5" />
                 {c.name}
               </Link>
             );
@@ -86,11 +85,7 @@ export default function CategoryPage({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-slate-300 mb-3">
-              {isTD ? (
-                <Shield className="h-3.5 w-3.5 text-sky-400" />
-              ) : (
-                <Crosshair className="h-3.5 w-3.5 text-rose-400" />
-              )}
+              <CategoryIcon className="h-3.5 w-3.5" style={{ color: category.accentFrom }} />
               {category.enName} · {games.length} 款收录作品
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-black text-white">
@@ -208,7 +203,7 @@ export default function CategoryPage({
                   className="flex items-center justify-between text-[11px] text-slate-400 hover:text-sky-300 transition"
                 >
                   <span className="truncate font-mono">
-                    {game.engine === "original" ? "原版项目" : "灵感项目"} · {game.sourceRepo}
+                    {game.engine === "turn-based" ? "本站原创" : game.engine === "original" ? "原版项目" : "灵感项目"} · {game.sourceRepo}
                   </span>
                   <ExternalLink className="h-3 w-3 shrink-0 ml-2" />
                 </a>

@@ -59,8 +59,9 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
   const { config, updateConfig, activeModel, hasApiKey, setIsSettingsOpen } =
     useOpenRouter();
 
-  const original = game.engine === "original";
-  const [ready, setReady] = useState(!original);
+  const turnBased = game.engine === "turn-based";
+  const embedded = turnBased || game.engine === "original";
+  const [ready, setReady] = useState(!embedded);
   const engineRef = useRef<GameEngineHandle | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -275,7 +276,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
   };
 
   return (
-    <div className={`mx-auto px-4 sm:px-6 lg:px-8 py-6 ${original ? "max-w-[1680px]" : "max-w-[1440px]"}`}>
+    <div className={`mx-auto px-4 sm:px-6 lg:px-8 py-6 ${embedded ? "max-w-[1680px]" : "max-w-[1440px]"}`}>
       {/* Top Arena Breadcrumb & Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -298,8 +299,8 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
 
         {/* Speed & Model Quick Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          {original ? (
-            <span className="text-xs font-medium text-emerald-300">原版游戏 · 按需决策</span>
+          {embedded ? (
+            <span className="text-xs font-medium text-emerald-300">{turnBased ? "本站原创 · 逐回合决策" : "原版游戏 · 按需决策"}</span>
           ) : (
             <div className="inline-flex items-center rounded-xl border border-slate-800 bg-slate-900/80 p-1">
               <span className="px-2 text-[11px] text-slate-400 inline-flex items-center gap-1">
@@ -336,11 +337,11 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
       </div>
 
       {/* Main 2-Column Arena */}
-      <div className={`grid grid-cols-1 gap-6 items-start ${original ? "lg:grid-cols-[minmax(0,1fr)_clamp(340px,25vw,420px)]" : "xl:grid-cols-12"}`}>
+      <div className={`grid grid-cols-1 gap-6 items-start ${embedded ? "lg:grid-cols-[minmax(0,1fr)_clamp(340px,25vw,420px)]" : "xl:grid-cols-12"}`}>
         {/* LEFT: Canvas & Live Telemetry (8 cols) */}
-        <div className={`min-w-0 space-y-4 ${original ? "" : "xl:col-span-8"}`}>
+        <div className={`min-w-0 space-y-4 ${embedded ? "" : "xl:col-span-8"}`}>
           {/* Telemetry HUD Strip */}
-          {ready && <div className={`${original ? "hidden sm:grid" : "grid"} grid-cols-2 sm:grid-cols-5 gap-3`}>
+          {ready && !turnBased && <div className={`${embedded ? "hidden sm:grid" : "grid"} grid-cols-2 sm:grid-cols-5 gap-3`}>
             <div className="rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Flame className="h-3.5 w-3.5 text-amber-400" />
@@ -401,12 +402,13 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             </div>
           </div>}
 
-          {original && (
+          {embedded && (
             <FrameGame
               key={game.id}
               ref={engineRef}
               id={game.id}
               title={game.cnName}
+              turnBased={turnBased}
               vision={config.visionEnabled}
               onReady={setReady}
               onTelemetry={handleTelemetry}
@@ -477,7 +479,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             </div>
 
             <div className="flex max-w-full flex-wrap items-center gap-2">
-              {original && (
+              {game.engine === "original" && (
                 <a href={`/arcade/${game.id}.LICENSE.txt`} target="_blank" rel="noreferrer"
                   className="text-xs text-slate-400 hover:text-white">许可声明</a>
               )}
@@ -487,7 +489,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                 rel="noopener noreferrer"
                 className="inline-flex max-w-full break-all items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 font-mono text-[11px] text-slate-300 hover:border-sky-400/50 hover:text-sky-300 transition"
               >
-                <span>{original ? "原版" : "开源灵感"} · {game.sourceRepo}</span>
+                <span>{turnBased ? "源码" : embedded ? "原版" : "开源灵感"} · {game.sourceRepo}</span>
                 <ExternalLink className="h-3 w-3" />
               </a>
             </div>
@@ -495,7 +497,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
         </div>
 
         {/* RIGHT: OpenRouter AI Autopilot Console (4 cols) */}
-        <div className={`flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-[#0d1426] overflow-hidden shadow-2xl ${original ? "lg:sticky lg:top-20" : "xl:col-span-4"}`}>
+        <div className={`flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-[#0d1426] overflow-hidden shadow-2xl ${embedded ? "lg:sticky lg:top-20" : "xl:col-span-4"}`}>
           {/* Console Header */}
           <div className="border-b border-slate-800 bg-gradient-to-r from-sky-500/10 via-purple-500/10 to-transparent px-5 py-4">
             <div className="flex items-center justify-between">
@@ -556,7 +558,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110 transition"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {!ready ? "等待游戏就绪" : original && telemetry.status === "running"
+                  {!ready ? "等待游戏就绪" : embedded && telemetry.status === "running"
                     ? "继续 AI 托管" : "启动 AI 自动游玩"}
                 </button>
               ) : (
@@ -672,7 +674,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               <Terminal className="h-3.5 w-3.5 text-sky-400" />
               AI 决策记录
             </span>
-            {!original && <button
+            {!embedded && <button
               type="button"
               onClick={() => runSingleDecision()}
               disabled={isThinking || !hasApiKey}
@@ -691,7 +693,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                   暂无 AI 决策记录
                 </p>
                 <p className="text-[11px] mt-1 leading-relaxed">
-                  {original
+                  {embedded
                     ? game.decisionHint
                     : `启动后，系统每次决策结束后等待 ${(config.decisionIntervalMs / 1000).toFixed(1)} 秒，再请求下一次决策。`}
                 </p>

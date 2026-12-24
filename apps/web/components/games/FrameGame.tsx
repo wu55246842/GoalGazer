@@ -7,6 +7,7 @@ import type { ActionExecutionResult, GameEngineHandle, GameTelemetry } from "./t
 interface Props {
   id: string;
   title: string;
+  turnBased: boolean;
   vision: boolean;
   onReady(ready: boolean): void;
   onTelemetry(data: GameTelemetry): void;
@@ -77,7 +78,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
     callbacks.current.onReady(false);
     loading.current = setTimeout(() => {
       controller.abort();
-      callbacks.current.onError("原版游戏加载超时，请刷新页面。");
+      callbacks.current.onError("游戏加载超时，请刷新页面。");
     }, 15000);
     fetch("/arcade/" + props.id + ".json", { signal: controller.signal })
       .then(async response => {
@@ -88,7 +89,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
       .catch(error => {
         if (controller.signal.aborted) return;
         clearTimeout(loading.current);
-        callbacks.current.onError("原版游戏加载失败：" + error.message);
+        callbacks.current.onError("游戏加载失败：" + error.message);
       });
     return () => {
       clearTimeout(loading.current);
@@ -140,12 +141,12 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#101c1c]">
+    <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#101c1c] [container-type:inline-size]">
       {markup ? (
         <iframe title={props.title} sandbox="allow-scripts" srcDoc={markup}
-          className="block w-full h-[min(966px,calc(150vw+72px))]"
+          className={`block w-full ${props.turnBased ? "h-[calc(65cqw+188px)]" : "h-[min(966px,calc(150vw+72px))]"}`}
           onLoad={e => connect(e.currentTarget)} />
-      ) : <div className="grid h-96 place-items-center text-slate-300">正在载入原版游戏…</div>}
+      ) : <div className="grid h-96 place-items-center text-slate-300">正在载入游戏…</div>}
     </div>
   );
 });

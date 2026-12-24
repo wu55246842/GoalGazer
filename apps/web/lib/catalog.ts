@@ -1,6 +1,6 @@
-export type CategorySlug = "tower-defense" | "shooter";
+export type CategorySlug = "turn-based" | "tower-defense" | "shooter";
 
-export type EngineKind = "original" | "tower-defense" | "fps-raycast" | "top-shooter";
+export type EngineKind = "turn-based" | "original" | "tower-defense" | "fps-raycast" | "top-shooter";
 
 export interface GameCategory {
   slug: CategorySlug;
@@ -57,6 +57,17 @@ export const CATEGORIES: GameCategory[] = [
     accentTo: "#f59e0b",
     badgeColor: "text-rose-300 bg-rose-500/15 border-rose-400/30",
     aiFocus: ["雷达索敌", "战术走位", "换弹与拾取", "Boss 武器切换"],
+  },
+  {
+    slug: "turn-based",
+    name: "回合挑战",
+    enName: "Turn-based Challenges",
+    tagline: "星际航行 · 棋盘解谜 · 机甲对决",
+    description: "每回合由模型做一次选择。规划一条燃料够用的航行路线，点亮花园里的萤灯，或预判对手的攻势赢下机甲对决。",
+    accentFrom: "#34d399",
+    accentTo: "#14b8a6",
+    badgeColor: "text-emerald-300 bg-emerald-500/15 border-emerald-400/30",
+    aiFocus: ["路线规划", "空间推理", "攻防时机"],
   },
 ];
 
@@ -226,6 +237,57 @@ export const GAMES: GameDefinition[] = [
     secondaryHex: "#fb923c",
     features: ["暗黑砖石火把 3D 地牢", "多类型恶魔与远程火球", "超级霰弹/等离子/火箭筒", "AI 主动搜寻血包弹药"],
     aiCapabilities: ["ENGAGE_TARGET", "STRAFE_AND_FIRE", "RETREAT_AND_RELOAD", "SWITCH_WEAPON", "SEEK_PICKUP"],
+  },
+  {
+    id: "star-route",
+    category: "turn-based",
+    engine: "turn-based",
+    name: "Stellar Passage",
+    cnName: "星潮航线",
+    tagline: "星图导航 · 收集信标 · 限量燃料",
+    description: "从母港出发，沿星图收集两枚不同的信标，再抵达远端星门。航段各有油耗，中继站只能补给一次。",
+    sourceRepo: "GoalGazer / star-route",
+    sourceUrl: "https://github.com/wu55246842/GoalGazer/blob/main/apps/web/games/star-route.ts",
+    techInspiration: "GoalGazer 原创 · 路径规划",
+    difficulty: "中等",
+    accentHex: "#67e8f9", secondaryHex: "#818cf8",
+    features: ["九座星站", "加权航道", "一次补给", "剩余燃料奖励"],
+    aiCapabilities: ["JUMP"],
+    decisionHint: "每次跃迁前，AI 读取航道、信标与剩余燃料，决定下一站。",
+  },
+  {
+    id: "glow-garden",
+    category: "turn-based",
+    engine: "turn-based",
+    name: "Firefly Garden",
+    cnName: "萤火庭院",
+    tagline: "联动花灯 · 明暗翻转 · 八步解谜",
+    description: "轻触一株花会翻转它和上下左右邻花的明暗。每局从可解的花阵开始，八步内让十六朵花同时发光。",
+    sourceRepo: "GoalGazer / glow-garden",
+    sourceUrl: "https://github.com/wu55246842/GoalGazer/blob/main/apps/web/games/glow-garden.ts",
+    techInspiration: "GoalGazer 原创 · 空间解谜",
+    difficulty: "硬核",
+    accentHex: "#a3e635", secondaryHex: "#10b981",
+    features: ["四乘四庭院", "十字联动", "可解花阵", "步数奖励"],
+    aiCapabilities: ["BLOOM"],
+    decisionHint: "AI 逐步选择花格。每次决策都能看到完整的明暗分布和可选坐标。",
+  },
+  {
+    id: "forge-duel",
+    category: "turn-based",
+    engine: "turn-based",
+    name: "Forge Duel",
+    cnName: "熔炉机甲",
+    tagline: "预判攻击 · 能量管理 · 十回合决胜",
+    description: "在熔炉峡谷迎战赤岩守卫。预读敌方攻势，选择速射、护盾蓄能或重炮，争取在十回合内击破守卫。",
+    sourceRepo: "GoalGazer / forge-duel",
+    sourceUrl: "https://github.com/wu55246842/GoalGazer/blob/main/apps/web/games/forge-duel.ts",
+    techInspiration: "GoalGazer 原创 · 回合战斗",
+    difficulty: "中等",
+    accentHex: "#fb923c", secondaryHex: "#e11d48",
+    features: ["敌方意图预告", "护盾蓄能", "重炮破防", "十回合限时"],
+    aiCapabilities: ["PULSE", "GUARD", "CANNON"],
+    decisionHint: "AI 按预告的敌方动作选择攻防策略，每回合选择一个动作。",
   },
 ];
 

@@ -1,3 +1,4 @@
+import { CATEGORIES, GAMES } from "@/lib/catalog";
 import type { Metadata } from "next";
 import "./globals.css";
 import { OpenRouterProvider } from "@/components/OpenRouterProvider";
@@ -6,7 +7,7 @@ import { Navbar } from "@/components/Navbar";
 export const metadata: Metadata = {
   title: "AI Arcade — OpenRouter LLM 全自动玩游戏网站",
   description:
-    "选择游戏，填入你的 OpenRouter API Key，观看 LLM 大模型全自动游玩塔防策略与 3D 射击游戏，实时展示战术理由与决策指令。",
+    "选择游戏，填入你的 OpenRouter API Key，观看 LLM 大模型全自动游玩塔防、射击与回合制游戏，实时展示战术理由与决策指令。",
 };
 
 export default function RootLayout({
@@ -46,7 +47,7 @@ export default function RootLayout({
                 <p>
                   AI Arcade · 纯 LLM 自动游玩平台（OpenRouter BYOK · 仅本地保存 API Key）
                 </p>
-                <p>已收录 2 大游戏类型 · 9 款游戏</p>
+                <p>已收录 {CATEGORIES.length} 大游戏类型 · {GAMES.length} 款游戏</p>
               </div>
             </footer>
           </div>

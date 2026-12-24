@@ -60,3 +60,13 @@ await writeFile(out + "/barrens-outpost.json", JSON.stringify({
   ref, html: "<!-- " + repo + "@" + ref + "\n" + files.LICENSE + " -->\n" + html,
 }));
 await writeFile(out + "/barrens-outpost.LICENSE.txt", files.LICENSE);
+
+const shell = await readFile("games/shell.html", "utf8");
+for (const id of ["star-route", "glow-garden", "forge-duel"]) {
+  const bundle = await build({
+    entryPoints: ["games/" + id + ".ts"], bundle: true, write: false,
+    format: "iife", target: "es2020", charset: "utf8",
+  });
+  const html = shell.replace("/* GAME */", () => bundle.outputFiles[0].text);
+  await writeFile(out + "/" + id + ".json", JSON.stringify({ html }));
+}

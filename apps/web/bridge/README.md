@@ -1,13 +1,19 @@
-# 接入原版游戏
+# 统一 AI 控制接口
 
 主站负责 OpenRouter、暂停和重开按钮、日志与统计。游戏在沙盒内运行，负责规则、绘制、提供状态和检查动作。参见 [接口定义](protocol.ts)、[通用运行时](runtime.ts)、[荒原哨站适配器](barrens-outpost.ts) 和 [React 端](../components/games/FrameGame.tsx)。
 
-## 新增游戏
+## 接入上游原版游戏
 
 1. 在 [catalog.ts](../lib/catalog.ts) 设定唯一 id、`engine: "original"`、`sourceUrl`、`aiCapabilities` 和说明决策时机的 `decisionHint`。
 2. 用一个单独的 TS 文件实现 `GameAdapter`，在原版初始化之后调用 `installGame(adapter)`。不要让适配器导入 OpenRouter 配置或读取密钥。
 3. 在 [构建脚本](../scripts/build-games.mjs) 中固定上游版本和校验值，生成 `public/arcade/<id>.json` 及 `<id>.LICENSE.txt`。JSON 包含 `ref` 与自包含的 `html`，后者保留授权信息、游戏本体及独立编译的适配器。构建时缺少依赖或校验失败会报错。开发时改动适配器后在 apps/web 运行 `npm run games` 并刷新。
 4. 对照原版相同视口和状态的画面，验证开局、暂停、恢复、过期动作、结算、无密钥和错误路径。测试示例在 [arena.spec.ts](../tests/arena.spec.ts)。
+
+## 新增回合挑战
+
+在 [games](../games) 中编写工厂函数，每局创建全新的 `Challenge` 实例，交给 [mount](../games/rounds.ts) 管理。实现 `state()` 和 `choices()` 提供局面和合法动作，使用 `play()` 更新本局状态，`draw()` 负责绘制。共用运行时校验动作、计算回合数、处理暂停重置和截图，并在胜利、无合法动作或回合耗尽时结束。参见[星潮航线](../games/star-route.ts)。
+
+在目录中设置 `engine: "turn-based"` 和游戏信息，将 id 加入构建脚本的回合游戏列表，并在 [challenges.spec.ts](../tests/challenges.spec.ts) 中验证自动游玩。
 
 ## 适配器约定
 

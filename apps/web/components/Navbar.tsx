@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   Settings2,
   Shield,
+  Puzzle,
 } from "lucide-react";
 
 export function Navbar() {
@@ -20,6 +21,7 @@ export function Navbar() {
   const navItems = [
     { href: "/", label: "选择类型", icon: LayoutGrid },
     { href: "/category/tower-defense", label: "塔防策略", icon: Shield },
+    { href: "/category/turn-based", label: "回合挑战", icon: Puzzle },
     { href: "/category/shooter", label: "动作射击", icon: Crosshair },
   ];
 
@@ -36,7 +38,7 @@ export function Navbar() {
               <span className="font-display text-base font-extrabold tracking-tight text-white">
                 AI Arcade
               </span>
-              <span className="hidden sm:inline-block rounded-md border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
+              <span className="hidden lg:inline-block rounded-md border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
                 OPENROUTER AUTOPILOT
               </span>
             </div>
@@ -47,7 +49,7 @@ export function Navbar() {
         </Link>
 
         {/* Nav links */}
-        <nav className="hidden md:flex items-center gap-1 rounded-xl border border-slate-800/80 bg-slate-900/60 p-1">
+        <nav className="hidden lg:flex items-center gap-1 rounded-xl border border-slate-800/80 bg-slate-900/60 p-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active =
