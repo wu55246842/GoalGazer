@@ -7,7 +7,7 @@ import { Navbar } from "@/components/Navbar";
 export const metadata: Metadata = {
   title: "AI Arcade — OpenRouter LLM 全自动玩游戏网站",
   description:
-    "选择游戏，填入你的 OpenRouter API Key，观看 LLM 大模型全自动游玩塔防、射击、回合挑战、体育竞速、模拟经营与桌面对战游戏，实时展示战术理由与决策指令。",
+    "选择游戏，填入你的 OpenRouter API Key，观看 LLM 大模型全自动游玩塔防、射击、回合挑战、体育竞速、模拟经营、桌面对战、逻辑解谜与街机游戏，实时展示战术理由与决策指令。",
 };
 
 export default function RootLayout({

@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
 test("回合挑战入口与移动端布局", async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByText("共 6 大类型 · 18 款游戏")).toBeVisible();
+  await expect(page.getByText("共 8 大类型 · 23 款游戏")).toBeVisible();
   await page.locator('main a[href="/category/turn-based"]').click();
   for (const id of ids) {
     await page.locator('a[href="/play/' + id + '"]').last().click();

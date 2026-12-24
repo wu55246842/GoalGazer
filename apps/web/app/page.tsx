@@ -83,11 +83,11 @@ export default function HomePage() {
         <h2 id="latest" className="mb-4 flex items-center gap-2.5 text-xl font-bold text-white">
           <Sparkles className="h-5 w-5 text-amber-300" />最近上架
         </h2>
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 lg:grid-cols-6">
-          {GAMES.filter(game => game.engine === "turn-based").slice(-6).map(game => (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          {GAMES.filter(game => game.frameHeight).slice(-5).map(game => (
             <Link key={game.id} href={`/play/${game.id}`}
               className="group overflow-hidden rounded-xl border border-slate-800 bg-[#0d1426] transition hover:-translate-y-1 hover:border-sky-400/60">
-              <Image src={`/previews/${game.id}.webp`} alt="" unoptimized width={1260} height={819}
+              <Image src={`/previews/${game.id}.jpg`} alt="" unoptimized width={1260} height={819}
                 className="w-full" />
               <span className="flex items-center justify-center gap-2 py-2 text-xs font-semibold text-white sm:py-3 sm:text-sm">
                 <Play className="hidden h-3.5 w-3.5 sm:block" style={{color: game.accentHex}} />
@@ -115,7 +115,7 @@ export default function HomePage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
           {CATEGORIES.map((cat) => {
             const catGames = getGamesByCategory(cat.slug);
             const Icon = categoryIcons[cat.slug];
@@ -124,7 +124,7 @@ export default function HomePage() {
               <Link
                 key={cat.slug}
                 href={`/category/${cat.slug}`}
-                className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-800/90 bg-[#0d1426]/90 p-7 sm:p-8 transition duration-300 hover:-translate-y-1 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10"
+                className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-800/90 bg-[#0d1426]/90 p-5 sm:p-6 transition duration-300 hover:-translate-y-1 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10"
               >
                 {/* Decorative top gradient banner */}
                 <div
@@ -214,7 +214,7 @@ export default function HomePage() {
                 <div className="flex items-center justify-between border-t border-slate-800/80 pt-5 mt-2">
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-white group-hover:text-sky-300 transition">
                     <Play className="h-4 w-4 fill-current" />
-                    点开类型查看全部 {catGames.length} 款游戏
+                    查看全部 {catGames.length} 款游戏
                   </span>
                   <span className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 bg-slate-800/80 text-slate-300 group-hover:border-sky-400 group-hover:bg-sky-500 group-hover:text-white transition">
                     <ArrowRight className="h-4 w-4" />

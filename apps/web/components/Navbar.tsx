@@ -35,7 +35,7 @@ export function Navbar() {
         onClick={() => {
           if (menu.current) menu.current.open = false;
         }}
-        className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 aria-[current=page]:bg-sky-500/20"
+        className="inline-flex whitespace-nowrap items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800 aria-[current=page]:bg-sky-500/20"
       >
         <Icon className="h-4 w-4" style={{ color: accentFrom }} />
         {name}
@@ -55,9 +55,6 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <span className="hidden min-[380px]:inline font-display text-base font-extrabold tracking-tight text-white">
                 AI Arcade
-              </span>
-              <span className="hidden lg:inline-block rounded-md border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">
-                OPENROUTER AUTOPILOT
               </span>
             </div>
             <p className="hidden sm:block text-[11px] text-slate-400 leading-none mt-0.5">

@@ -343,7 +343,17 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
         {/* LEFT: Canvas & Live Telemetry (8 cols) */}
         <div className={`min-w-0 space-y-4 ${embedded ? "" : "xl:col-span-8"}`}>
           {/* Telemetry HUD Strip */}
-          {ready && !turnBased && <div className={`${embedded ? "hidden sm:grid" : "grid"} grid-cols-2 sm:grid-cols-5 gap-3`}>
+          {ready && game.frameHeight && (
+            <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-[#0d1426] p-3 text-center">
+              {[[telemetry.resourceLabel, telemetry.resourceValue], [telemetry.secondaryLabel, telemetry.secondaryValue],
+                ["已执行", telemetry.wave]].map(([label,value]) => (
+                <div key={label} className="text-xs text-slate-400">{label}
+                  <div className="mt-1 text-sm font-semibold text-sky-200">{value}</div>
+                </div>
+              ))}
+            </div>
+          )}
+          {ready && !game.frameHeight && !turnBased && <div className={`${embedded ? "hidden sm:grid" : "grid"} grid-cols-2 sm:grid-cols-5 gap-3`}>
             <div className="rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Flame className="h-3.5 w-3.5 text-amber-400" />
@@ -411,6 +421,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               id={game.id}
               title={game.cnName}
               turnBased={turnBased}
+              frameHeight={game.frameHeight}
               vision={config.visionEnabled}
               onReady={setReady}
               onTelemetry={handleTelemetry}

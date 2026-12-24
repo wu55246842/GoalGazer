@@ -1,4 +1,6 @@
-export type CategorySlug = "sports" | "management" | "tabletop" | "turn-based" | "tower-defense" | "shooter";
+import upstreams from "./upstreams.json";
+
+export type CategorySlug = "logic" | "arcade" | "sports" | "management" | "tabletop" | "turn-based" | "tower-defense" | "shooter";
 
 export type EngineKind = "turn-based" | "original" | "tower-defense" | "fps-raycast" | "top-shooter";
 
@@ -31,6 +33,7 @@ export interface GameDefinition {
   features: string[];
   aiCapabilities: string[];
   decisionHint?: string;
+  frameHeight?: string;
 }
 
 export const CATEGORIES: GameCategory[] = [
@@ -95,14 +98,40 @@ export const CATEGORIES: GameCategory[] = [
     slug: "tabletop",
     name: "桌面对战",
     enName: "Cards & Boards",
-    tagline: "属性卡牌 · 夹击翻子",
+    tagline: "属性卡牌 · 夹击翻子 · 四子连线",
     description: "用五张符文牌争夺三场胜利，或在玉石棋盘上夹击翻子。先看对手下一步能做什么，再决定是否抢下眼前的分数。",
     accentFrom: "#c084fc",
     accentTo: "#818cf8",
     badgeColor: "text-purple-300 bg-purple-500/15 border-purple-400/30",
     aiFocus: ["手牌分配", "预测反击", "角落争夺"],
   },
+  {
+    slug: "logic", name: "逻辑解谜", enName: "Logic Puzzles",
+    tagline: "数字排雷 · 九宫推理",
+    description: "观察已揭开的数字，推断雷区边界，或用行、列和九宫格约束完成数独。模型只能看到公开盘面。",
+    accentFrom: "#a3e635", accentTo: "#059669",
+    badgeColor: "text-lime-300 bg-lime-500/15 border-lime-400/30",
+    aiFocus: ["邻格推断", "候选排除", "纠错"],
+  },
+  {
+    slug: "arcade", name: "经典街机", enName: "Arcade",
+    tagline: "贪吃蛇 · 弹球打砖",
+    description: "规划下一次转向，或预判小球落点。等待 AI 回复时游戏时钟暂停，做出决定后按原速继续。",
+    accentFrom: "#fb7185", accentTo: "#db2777",
+    badgeColor: "text-pink-300 bg-pink-500/15 border-pink-400/30",
+    aiFocus: ["连续移动", "轨迹预判", "碰撞规避"],
+  },
 ];
+
+function upstreamGame(id: keyof typeof upstreams, info: Omit<GameDefinition,
+    "id" | "engine" | "sourceRepo" | "sourceUrl" | "techInspiration">): GameDefinition {
+  const { repo, ref } = upstreams[id];
+  return {
+    ...info, id, engine: "original", sourceRepo: repo,
+    sourceUrl: `https://github.com/${repo}/tree/${ref}`,
+    techInspiration: "GitHub 原版 · MIT",
+  };
+}
 
 function originalGame(game: Omit<GameDefinition, "engine" | "sourceRepo" | "sourceUrl" | "techInspiration">): GameDefinition {
   return {
@@ -379,6 +408,46 @@ export const GAMES: GameDefinition[] = [
     difficulty: "硬核", accentHex: "#89e9be", secondaryHex: "#b45309",
     features: ["自动对手", "双分角落", "翻子连击"], aiCapabilities: ["PLACE"],
     decisionHint: "AI 执青先行，每次白方回应后重新分析可落子位置。",
+  }),
+  upstreamGame("emoji-minesweeper", {
+    category:"logic", name:"Emoji Minesweeper", cnName:"表情扫雷",
+    tagline:"十乘十雷区 · 八邻域推断", difficulty:"中等",
+    description:"在 100 个格子里排查 10 枚雷。AI 通过已知数字推断安全格，插旗或揭开下一格。",
+    accentHex:"#c4b5fd", secondaryHex:"#a855f7", features:["原版连锁展开","标记与取消","系统表情"],
+    aiCapabilities:["OPEN","FLAG"], frameHeight:"clamp(520px, 100cqw + 200px, 570px)",
+    decisionHint:"每次揭开一格或切换标记。只发送已知数字与标记，不发送暗格内容。",
+  }),
+  upstreamGame("sudokuflow", {
+    category:"logic", name:"SudokuFlow", cnName:"九宫数独",
+    tagline:"经典中等难度 · 多格推理", difficulty:"硬核",
+    description:"在原版九宫格上推导候选数字，检查行列冲突。AI 可一次填写多格，也能回头修正。",
+    accentHex:"#93c5fd", secondaryHex:"#6366f1", features:["随机题面","冲突反馈","批量填写"],
+    aiCapabilities:["FILL"], frameHeight:"clamp(550px, 100cqw + 218px, 840px)",
+    decisionHint:"标准经典模式。AI 每次填写或修改 1 至 9 格，只读取公开盘面与候选数。",
+  }),
+  upstreamGame("classic-snake", {
+    category:"arcade", name:"JavaScript Snake Game", cnName:"经典贪吃蛇",
+    tagline:"原速推进 · 分段转向", difficulty:"中等",
+    description:"在 20 × 30 的画布里吃到食物、延长身体。每段可走最多 12 步，撞墙或碰到身体就结束。",
+    accentHex:"#67e8f9", secondaryHex:"#0d9488", features:["原版画布","速度 5","路径规划"],
+    aiCapabilities:["STEER"], frameHeight:"min(710px, 150cqw + 109px)",
+    decisionHint:"AI 指定一段直行的方向和长度，吃到食物即提前重新规划。支持视觉截图。",
+  }),
+  upstreamGame("brick-breaker", {
+    category:"arcade", name:"Breakout Game", cnName:"弹球打砖块",
+    tagline:"三排砖墙 · 接球反弹", difficulty:"中等",
+    description:"移动挡板接住小球，击碎三排共 15 块砖。模型需根据当前方向和墙面反弹判断下一次落点。",
+    accentHex:"#fb923c", secondaryHex:"#ef4444", features:["原版碰撞","挡板接球","单球挑战"],
+    aiCapabilities:["PADDLE"], frameHeight:"clamp(245px, 60cqw + 72px, 448px)",
+    decisionHint:"开局及小球接近挡板时，AI 选择接球位置。球飞行时不调用模型。",
+  }),
+  upstreamGame("four-in-row", {
+    category:"tabletop", name:"Two-player Connect Four", cnName:"四子连线",
+    tagline:"双人原版 · 一个模型分执两方", difficulty:"中等",
+    description:"在七列棋盘里投下黑红棋子，横、竖或斜线先连成四子即获胜。双方轮流由当前模型决策。",
+    accentHex:"#fda4af", secondaryHex:"#818cf8", features:["黑红交替","重力落子","连四判胜"],
+    aiCapabilities:["DROP"], frameHeight:"clamp(445px, 110cqw + 60px, 648px)",
+    decisionHint:"每次只决定当前一方落在哪一列。双方共用所选模型，单独接收当前局面。",
   }),
 ];
 

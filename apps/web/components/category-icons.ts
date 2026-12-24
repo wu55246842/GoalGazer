@@ -1,4 +1,4 @@
-import { Crosshair, Dices, Puzzle, Shield, Store, Trophy } from "lucide-react";
+import { Gamepad2, Grid3X3, Crosshair, Dices, Puzzle, Shield, Store, Trophy } from "lucide-react";
 import type { CategorySlug } from "@/lib/catalog";
 
 export const categoryIcons = {
@@ -8,4 +8,6 @@ export const categoryIcons = {
   sports: Trophy,
   management: Store,
   tabletop: Dices,
+  logic: Grid3X3,
+  arcade: Gamepad2,
 } satisfies Record<CategorySlug, typeof Shield>;

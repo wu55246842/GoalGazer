@@ -115,15 +115,15 @@ export default function CategoryPage({
             key={game.id}
             className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0d1426]/95 transition duration-300 hover:-translate-y-1 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10"
           >
-            {game.engine === "turn-based" && (
+            {(game.engine === "turn-based" || game.frameHeight) && (
               <Link href={`/play/${game.id}`} aria-label={`预览并进入${game.cnName}`} className="relative block overflow-hidden">
-                <Image src={`/previews/${game.id}.webp`} alt={game.cnName + "开局画面"} width={1260} height={819}
+                <Image src={`/previews/${game.id}.${game.frameHeight ? "jpg" : "webp"}`} alt={game.cnName + "开局画面"} width={1260} height={819}
                   unoptimized className="w-full transition-transform duration-500 group-hover:scale-[1.025]" />
               </Link>
             )}
             {/* Visual Header Artwork */}
             <div
-              className={`relative p-5 flex flex-col justify-between overflow-hidden ${game.engine === "turn-based" ? "gap-3" : "h-36"}`}
+              className={`relative p-5 flex flex-col justify-between overflow-hidden ${game.engine === "turn-based" || game.frameHeight ? "gap-3" : "h-36"}`}
               style={{
                 background: `linear-gradient(135deg, ${game.accentHex}30 0%, #091021 65%, ${game.secondaryHex}28 100%)`,
               }}

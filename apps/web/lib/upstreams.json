@@ -1,0 +1,55 @@
+{
+  "emoji-minesweeper": {
+    "repo": "muan/emoji-minesweeper",
+    "ref": "2187e371e9a0f87cf54a207031760fc33b858a9a",
+    "files": {
+      "LICENSE": "389a18d48fa4d4bec06dfb7f9fd79644220c2783984ddaea6c674ad67821ab31",
+      "index.html": "efb4d054eb0d92e1360c0c88fd884e2d43b34679c0936346766639ef8a4625f9",
+      "game.js": "1219cc493edd2f6a075cb5787eb1234d08cfe5fd6dde456342fce0aa04cd1449"
+    }
+  },
+  "sudokuflow": {
+    "repo": "vincenzo-afk/sudokuflow",
+    "ref": "8fdf13f81f19771dcc5dca722b584a368c96ff44",
+    "files": {
+      "LICENSE": "ddf9725976f321a5011723ccbfba107f4fc5864154bbf85fb1b65e78d0a26837",
+      "index.html": "7e80568296979fa1b4b61e82d30beca23fcb96b57b6bc609018bb8e5cdbec6f4",
+      "app.js": "7c44212761e5e227a1ec671961cb01645e5f0bc8c4213863f0671c4b38e40987",
+      "style.css": "4dd5168b432e5d049f4db23387a3e6a66e97436ee0bc3d7c4bc681e84e12b7c6"
+    }
+  },
+  "classic-snake": {
+    "repo": "yusufsefasezer/javascript-snake-game",
+    "ref": "8e33c963ebe68fb025e06f44e8ef1cfa60936e09",
+    "files": {
+      "LICENSE": "2943fda632e2418f606af58ad67657f6e826a7e5cea26884c4916952207bc49e",
+      "app.css": "5c6b6782a708b5ef9af4e4469b7bc1990f34df215190daba05b70eb099267841",
+      "app.js": "cca0d89ee9247bf63917cc63289f9a5ae005dd8e2394734034ced54cb2b0330a",
+      "index.html": "d566a325691c9508b18095d5370b07c3632eb424e14d37540860566483ec4dec"
+    }
+  },
+  "brick-breaker": {
+    "repo": "LuciaMezquida/breakout-game",
+    "ref": "13bd3a23a4064467fb821edbf9299f855f7576fa",
+    "files": {
+      "LICENSE": "3c6748f52a0385d4646f8f7654b62ce9395b51913968fbd2fa0a3b5b29b311e3",
+      "docs/index.html": "df808511668ede650c501f9e720eb7206bf9b75dec1068aebb32666516a091ed",
+      "docs/assets/css/main.css": "ec226a3f9855b493feac8783a2233909936cdd1353270a7185a45b00315fc0d0",
+      "docs/assets/js/main.js": "fdcc633418086204d22beaaacbb4aba4717ae1041e3db5b6409286255a5cfdf0"
+    }
+  },
+  "four-in-row": {
+    "repo": "bryanbraun/connect-four",
+    "ref": "ee62db41dc9b32a5e5ebf20b876809c9c3e0db6b",
+    "files": {
+      "LICENSE": "fff3e569be481a7f802df6ec431f3edc9319b5831d6e7dd1d11b253f99d14f4c",
+      "index.html": "eb35106e8fc47c5d34e931f1ef8b1a08df2b7a440c4171c6708a0301dea653af",
+      "js/main.js": "e975f4b7254511d95f8c400b7ead5ebfa78aa0dea6368d7fac697398d97dd67a",
+      "js/accessibility.js": "39062b54f4269c799867e3663212edd9cc3b799e1c038f937693c6baa99d3bf4",
+      "js/vars.js": "728a1917657914f39fbcbec2064bfe001ee4ea20c8cfcad271072cccb70a4519",
+      "js/functions.js": "26779cc4a119fd291ec08116437dea7fb4d14c22d3a61c7287c018dbb3221d68",
+      "css/main.css": "c9b2a08b103eb24e4c00e9873cc8487f1ef64b2242b66ba2aac1363e08d79a03",
+      "img/arrow-keys.svg": "89c352d3a3798930b2a0146a6887423ccbb397c2bfb2e04a55369da90abf48c2"
+    }
+  }
+}

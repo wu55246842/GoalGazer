@@ -9,13 +9,21 @@
 3. 在 [构建脚本](../scripts/build-games.mjs) 中固定上游版本和校验值，生成 `public/arcade/<id>.json` 及 `<id>.LICENSE.txt`。JSON 包含 `ref` 与自包含的 `html`，后者保留授权信息、游戏本体及独立编译的适配器。构建时缺少依赖或校验失败会报错。开发时改动适配器后在 apps/web 运行 `npm run games` 并刷新。
 4. 对照原版相同视口和状态的画面，验证开局、暂停、恢复、过期动作、结算、无密钥和错误路径。测试示例在 [arena.spec.ts](../tests/arena.spec.ts)。
 
+## 直接集成的 GitHub 游戏
+
+[固定版本清单](../lib/upstreams.json)保存仓库、提交和各文件的 SHA-256。更新前核对许可、依赖和原版输入路径，避免将未审核的脚本加入打包流程。[打包脚本](../scripts/package-upstreams.mjs)仅保留指定的脚本和样式。包内含许可，游戏页也链接独立的许可文件。
+
+[共用适配器](upstream/common.ts)将公开局面交给主站，校验后由各游戏调用原生函数或分发点击。手动输入不改变棋盘。重置通过 React 替换整个 iframe，清理原脚本闭包、定时器和通讯端口。贪吃蛇与打砖块只在执行已选动作时按原版步长推进，浏览器隐藏、暂停或等待模型时不走帧。扫雷和数独使用原有计时逻辑，暂停托管时同步暂停计时。
+
+在 `apps/web` 运行 `npm run games` 后，可用 `node scripts/preview-upstreams.mjs` 在本地生成对局预览图，运行 `npm test -- upstreams.spec.ts` 测试五款游戏。测试使用模拟回复，不需要真实 API 密钥。
+
 ## 新增回合挑战
 
 在 [games](../games) 中编写工厂函数，每局创建全新的 `Challenge` 实例，交给 [mount](../games/rounds.ts) 管理。实现 `state()` 和 `choices()` 提供局面和合法动作，使用 `play()` 更新本局状态，`draw()` 负责绘制。共用运行时校验动作、计算回合数、处理暂停重置和截图，并在胜利、无合法动作或回合耗尽时结束。参见[星潮航线](../games/star-route.ts)。
 
 在目录中设置 `engine: "turn-based"` 和游戏信息，将 id 加入构建脚本的回合游戏列表，并参照 [challenges.spec.ts](../tests/challenges.spec.ts) 和 [expansion.spec.ts](../tests/expansion.spec.ts) 验证自动游玩。
 
-在 `apps/web` 下先运行 `npm run games`，再用 `node scripts/preview-games.mjs` 通过 Playwright 导出原创游戏开局画布到 `public/previews/`。该脚本会刷新所有原创游戏预览，随机开局可能有所不同。仅提交需要更新的预览。首页展示目录中最后六款逐回合游戏。
+在 `apps/web` 下先运行 `npm run games`，再用 `node scripts/preview-games.mjs` 通过 Playwright 导出原创游戏开局画布到 `public/previews/`。该脚本会刷新所有原创游戏预览，随机开局可能有所不同。仅提交需要更新的预览。首页「最近上架」展示五款新接入的原版游戏。
 
 ## 适配器约定
 

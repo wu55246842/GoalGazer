@@ -4,9 +4,9 @@
 
 - 浏览器将配置保存在主站的 `localStorage`。默认直连 OpenRouter，也可选择站内代理。直连网络失败时会尝试代理，此时密钥随请求经由本站服务器转发。
 - 开启视觉模式后，可向支持图片的模型附加战场画布截图。菜单和选卡等 HTML 界面的信息通过结构化状态提供。
-- 荒原哨站运行上游原版，和九款逐回合决策的原创游戏共用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
+- 六款 GitHub 原版游戏和九款逐回合决策的原创游戏共用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
 
-## 收录游戏（6 个分类，共 18 款）
+## 收录游戏（8 个分类，共 23 款）
 
 ### 塔防策略 (Tower Defense)
 1. **Princeton Tower Defense**（普林斯顿校园塔防）— 灵感源自 `Kevin-Liu-01/Princeton-Tower-Defense`
@@ -38,9 +38,23 @@
 17. [符文擂台](https://goalgazer.xyz/play/rune-trials) · 匹配符文属性，让手牌获得场地加成，先胜三局即可获胜。
 18. [玉石弈境](https://goalgazer.xyz/play/jade-lines) · 青白双方交替落子，横竖夹击翻子，争夺双分角落，终局分高者胜。
 
+19. [四子连线](https://goalgazer.xyz/play/four-in-row) · 原版集成 [bryanbraun/connect-four](https://github.com/bryanbraun/connect-four/tree/ee62db41dc9b32a5e5ebf20b876809c9c3e0db6b)，同一个模型轮流代表黑方和红方。
+
+### 逻辑解谜 (Logic Puzzles)
+20. [表情扫雷](https://goalgazer.xyz/play/emoji-minesweeper) · 原版集成 [muan/emoji-minesweeper](https://github.com/muan/emoji-minesweeper/tree/2187e371e9a0f87cf54a207031760fc33b858a9a)，模型只能看到揭开的数字、旗子和未知格。
+21. [九宫数独](https://goalgazer.xyz/play/sudokuflow) · 原版集成 [vincenzo-afk/sudokuflow](https://github.com/vincenzo-afk/sudokuflow/tree/8fdf13f81f19771dcc5dca722b584a368c96ff44)，经典中等难度，每次可编辑 1 至 9 格。请求中不包含谜底。
+
+### 经典街机 (Arcade)
+22. [经典贪吃蛇](https://goalgazer.xyz/play/classic-snake) · 原版集成 [yusufsefasezer/javascript-snake-game](https://github.com/yusufsefasezer/javascript-snake-game/tree/8e33c963ebe68fb025e06f44e8ef1cfa60936e09)，按默认速度行进。每次规划 1 至 12 步，吃到食物会重新决策。
+23. [弹球打砖块](https://goalgazer.xyz/play/brick-breaker) · 原版集成 [LuciaMezquida/breakout-game](https://github.com/LuciaMezquida/breakout-game/tree/13bd3a23a4064467fb821edbf9299f855f7576fa)，模型预测落点并选择挡板位置，原版引擎处理碰撞和胜负。
+
+以上五款游戏均使用 MIT 许可，构建时从[固定版本清单](apps/web/lib/upstreams.json)拉取原版页面、逻辑和许可，并逐文件校验。游戏页提供许可全文与上游版本链接。游戏在隔离的 iframe 内运行，由控制台负责开始、暂停和重开。重置会丢弃本局存储。
+
+适配保留原版棋盘、画布和核心规则。扫雷使用原生表情选项，数独使用本局临时存储并停用音效与外部彩纸特效，窄屏会折叠侧栏。外部字体、统计、离线服务和原版菜单不参与托管。街机等待决策时冻结模拟，贪吃蛇可以附上画布截图，其余四款使用结构化局面。模型每次请求都可能计费，点击暂停即可停止后续请求。
+
 ## 逐回合决策
 
-回合挑战、体育竞速、模拟经营和桌面对战共九款原创游戏，每回合向模型发送当前局面与可选动作。模型给出合法动作后对局才会推进。暂停可取消请求，继续时会重新决策。重试可能产生额外的模型费用。
+回合挑战、体育竞速、模拟经营和桌面对战共九款原创游戏，每回合向模型发送当前局面与可选动作。模型给出合法动作后对局才会推进。暂停可取消请求，继续时会重新决策。模型回复不完整时会自动重试一次，可能产生额外的模型费用。
 
 ## 荒原哨站
 
@@ -68,4 +82,4 @@ npm run build
 npm test
 ```
 
-已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败、九款原创游戏的通关与重开、移动端导航和预览图，以及其余八款游戏的基本操作。设置环境变量 `GOALGAZER_LIVE=1` 后，测试会改用线上站点 `https://goalgazer.xyz`，仍会拦截模型请求。
+已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败、九款原创游戏的通关与重开、移动端导航和预览图，五款新增原版游戏的动作和结算、以及其余八款游戏的基本操作。设置环境变量 `GOALGAZER_LIVE=1` 后，测试会改用线上站点 `https://goalgazer.xyz`，仍会拦截模型请求。

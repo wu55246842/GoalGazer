@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
+import { dirname } from "node:path";
+import { packageUpstreams } from "./package-upstreams.mjs";
 
 // Upstream has no package.json. Resolve the runtime files as a pinned dependency.
 const repo = "CNSleepybear/tower-defense-roguelike-afk";
@@ -17,8 +19,10 @@ const out = "public/arcade";
 await mkdir(cache, { recursive: true });
 await mkdir(out, { recursive: true });
 
-async function resolveFile(name, digest) {
-  const file = cache + "/" + name;
+async function resolveFile(name, digest, source = { repo, ref }) {
+  const { repo, ref } = source;
+  const file = ".game-cache/" + ref + "/" + name;
+  await mkdir(dirname(file), { recursive: true });
   const valid = data => createHash("sha256").update(data).digest("hex") === digest;
   const local = await readFile(file, "utf8").catch(() => null);
   if (local && valid(local)) return local;
@@ -60,6 +64,8 @@ await writeFile(out + "/barrens-outpost.json", JSON.stringify({
   ref, html: "<!-- " + repo + "@" + ref + "\n" + files.LICENSE + " -->\n" + html,
 }));
 await writeFile(out + "/barrens-outpost.LICENSE.txt", files.LICENSE);
+
+await packageUpstreams(out, resolveFile);
 
 const shell = await readFile("games/shell.html", "utf8");
 for (const id of [
