@@ -1,5 +1,13 @@
 import type { LanguageModelV4, LanguageModelV4FilePart } from "@ai-sdk/provider";
-import { protocolFor, accountIssue, endpoint, presets, sendRequest, type Account } from "./platforms";
+import {
+  protocolFor,
+  accountIssue,
+  endpoint,
+  fastRouterEffort,
+  presets,
+  sendRequest,
+  type Account,
+} from "./platforms";
 
 export class ModelError extends Error {
   constructor(
@@ -59,6 +67,7 @@ export async function generate(options: Generation) {
   if (issue) throw new ModelError(issue);
   const { name } = presets[account.provider];
   const protocol = protocolFor(account);
+  const effort = options.fast && account.provider === "openrouter" && fastRouterEffort(account.model);
   const proxy = !directOnly && options.proxy;
   let failure: ModelError | undefined;
   let received = false;
@@ -103,7 +112,9 @@ export async function generate(options: Generation) {
         ? { providerOptions: { openai: { store: false } } }
         : options.fast && account.provider === "deepseek"
           ? { providerOptions: { deepseek: { thinking: { type: "disabled" } } } }
-          : {}),
+          : effort
+            ? { providerOptions: { openrouter: { reasoning: { effort } } } }
+            : {}),
       ...(protocol === "chat" && !["moonshotai", "moonshotai-cn"].includes(account.provider)
         ? { temperature: options.temperature }
         : {}),

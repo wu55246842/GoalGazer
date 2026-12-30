@@ -18,6 +18,15 @@ export type Account = {
 };
 export type Model = { id: string; name: string; vision?: boolean; free?: boolean };
 
+// Reuse public capabilities from the model picker. No discovery requests on the match clock.
+const routerEfforts = new Map<string, string | null>();
+export function fastRouterEffort(model: string) {
+  const id = model.trim();
+  if (routerEfforts.has(id)) return routerEfforts.get(id);
+  // The bundled offline catalog and manually entered IDs do not have effort metadata.
+  return /^deepseek\/deepseek-v4(?:[.:-]|$)/i.test(id) ? "none" : null;
+}
+
 export function isProvider(id: unknown): id is Provider {
   return typeof id === "string" && Object.prototype.hasOwnProperty.call(presets, id);
 }
@@ -130,7 +139,8 @@ export async function sendRequest(
 }
 
 export async function listModels(account: Account, proxy: boolean, signal: AbortSignal): Promise<Model[]> {
-  if (account.provider !== "openrouter" && !account.apiKey.trim()) throw new Error("请先输入该平台的 API Key");
+  if (account.provider !== "openrouter" && !account.apiKey.trim())
+    throw new Error("请先输入该平台的 API Key");
   const response = await sendRequest(account, undefined, proxy, signal);
   if (!response.ok) throw new Error("获取模型失败（HTTP " + response.status + "），可直接输入模型 ID");
   const json = await response.json();
@@ -143,6 +153,12 @@ export async function listModels(account: Account, proxy: boolean, signal: Abort
       const id = protocolFor(account) === "google" ? row?.name?.replace(/^models\//, "") : row?.id;
       if (typeof id !== "string" || !id || /:(batch|tee)$/.test(id)) continue;
       const name = row.displayName || row.display_name || row.name;
+      if (account.provider === "openrouter" && row.reasoning) {
+        const levels = row.reasoning.supported_efforts;
+        const order = row.reasoning.mandatory ? ["minimal", "low"] : ["none", "minimal", "low"];
+        if (Array.isArray(levels))
+          routerEfforts.set(id, order.find((level) => levels.includes(level)) ?? null);
+      }
       models.push({
         id,
         name: typeof name === "string" ? name : id,

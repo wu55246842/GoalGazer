@@ -60,16 +60,14 @@ for (const id of duelIds) {
     await expect(start).toBeDisabled();
     await fill(page, 1);
     await page.screenshot({ path: info.outputPath(id + ".png"), fullPage: true });
-    // Pink stays silent. Blue can still steer while the request remains open.
-    await page.route(endpoint, (r) =>
-      r.request().headers().authorization.endsWith(keys[1]) ? undefined : r.fallback(),
-    );
+    // Both validated opening commands must reach the simulation before the clock runs.
     await start.click();
     await expect(status(page)).toHaveText("实时竞赛中");
     await expect(page.getByText("采用" + games[id].tactics[2])).toBeVisible();
     await expect(page.locator("time")).not.toHaveText("00:36", { timeout: 3500 });
-    await expect(page.getByText("分析中 · 持续行动")).toBeVisible();
-    expect(calls).toEqual([1, 0]);
+    await expect(page.getByText("模型指挥")).toHaveCount(2);
+    await expect(page.getByText(/#1 · \d+ ms · \+17 tokens/)).toHaveCount(2);
+    expect(calls).toEqual([1, 1]);
     await page.screenshot({ path: info.outputPath(id + "-race.png") });
     await page.getByRole("button", { name: "结束对局" }).click();
     await expect(status(page)).toHaveText("已手动停止");
@@ -102,10 +100,10 @@ test("对战直连失败不走站内代理，手机布局可用", async ({ page 
   );
   await page.screenshot({ path: info.outputPath("mobile.png") });
   await page.getByRole("button", { name: "开始对战" }).click();
-  await expect(page.getByText(/请求失败 · 沿用战术/).first()).toBeVisible();
-  await expect(page.locator("time")).not.toHaveText("00:36");
-  await expect(status(page)).toHaveText("实时竞赛中");
-  await page.getByText("结束对局").click();
+  await expect(status(page)).toContainText("未开赛");
+  await expect(page.getByText(/请求失败 · 未就绪/).first()).toBeVisible();
+  await expect(page.locator("time")).toHaveText("00:36");
+  await expect(page.getByText("模型指挥")).toHaveCount(0);
   expect(proxy).toBe(0);
 });
 

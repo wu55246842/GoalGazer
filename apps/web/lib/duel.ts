@@ -1,4 +1,4 @@
-import { accountIssue, type Account } from "./platforms";
+import { fastRouterEffort, accountIssue, type Account } from "./platforms";
 import { generate, ModelError } from "./generate";
 import type { DataConnection } from "peerjs";
 import { games, MATCH_MS, PLAN_MS, MAX_CALLS, STEP_MS, type GameID } from "./duel-catalog";
@@ -7,10 +7,25 @@ export type Mode = "local" | "host" | "guest";
 export type Seat = Account;
 export const sides = ["蓝方", "粉方"];
 type Board = { turn: number; scores: number[]; hints: string[]; finished: boolean; winner: number };
-type Pilot = { plan: number; calls: number; tokens: number; status: string; thinking: boolean };
-const pilot = (): Pilot => ({ plan: 0, calls: 0, tokens: 0, status: "本地起步", thinking: false });
+type Pilot = {
+  plan: number | null;
+  calls: number;
+  accepted: number;
+  tokens: number;
+  status: string;
+  thinking: boolean;
+};
+type Measurement = { request: number; ms: number; tokens: number | null };
+const pilot = (): Pilot => ({
+  plan: null,
+  calls: 0,
+  accepted: 0,
+  tokens: 0,
+  status: "等待首条指令",
+  thinking: false,
+});
 export type Report = {
-  phase: "loading" | "idle" | "ready" | "playing" | "done";
+  phase: "loading" | "idle" | "ready" | "opening" | "playing" | "done";
   connected: boolean;
   invite: string;
   opponentReady: boolean;
@@ -19,7 +34,7 @@ export type Report = {
   board?: Board;
   elapsed: number;
   pilots: Pilot[];
-  log: { time: number; side: number; text: string }[];
+  log: { time: number; side: number; text: string; usage?: Measurement }[];
 };
 export const initial: Report = {
   phase: "loading",
@@ -47,13 +62,28 @@ type Tick = { type: "tick"; n: number; plans: number[] };
 type Wire = { type: "ready" | "stop" } | { type: "plan"; plan: number } | Tick;
 const valid = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 4;
 
-function parsePlan(text: string) {
-  const clean = text.trim();
-  if (/^[0-3]$/.test(clean)) return Number(clean);
+// Accept only a single unambiguous final answer, never numbers from reasoning or prose.
+export function parsePlan(text: string, tactics: readonly string[]) {
+  const clean = text
+    .trim()
+    .normalize("NFKC")
+    .replace(/^```(?:json|text)?\s*([\s\S]*?)\s*```$/i, "$1")
+    .replace(/^`([^`]+)`$/, "$1")
+    .trim();
+  const label = tactics.indexOf(clean);
+  if (label >= 0) return label;
+  const digit = /^(?:(?:plan|move|战术|选择)\s*[:=]?\s*)?([0-3])[。.]?$/i.exec(clean);
+  if (digit) return Number(digit[1]);
   try {
     const data = JSON.parse(clean);
-    const n = data?.move ?? data?.plan;
-    if (valid(n)) return n;
+    const value =
+      typeof data === "string"
+        ? data
+        : data && !Array.isArray(data) && Object.keys(data).length === 1
+          ? (data.plan ?? data.move)
+          : null;
+    if (valid(value)) return value;
+    if (typeof value === "string" && /^[0-3]$/.test(value)) return Number(value);
   } catch {}
   return null;
 }
@@ -69,7 +99,9 @@ export class Match {
   private busy = false;
   private queue: Tick[] = [];
   private received = 0;
-  private pendingPlans = [0, 0];
+  private pendingPlans: (number | null)[] = [null, null];
+  private started = [0, 0];
+  private expandLimit = [false, false];
   private running = [false, false];
   private next = [0, 0];
   private failures = [0, 0];
@@ -86,11 +118,11 @@ export class Match {
     this.view = { ...this.view, ...part };
     this.publish(this.view);
   }
-  private change(side: number, patch: Partial<Pilot>, event?: string) {
+  private change(side: number, patch: Partial<Pilot>, event?: string, usage?: Measurement) {
     const pilots = this.view.pilots.slice();
     pilots[side] = { ...pilots[side], ...patch };
     const log = event
-      ? [{ side, time: this.view.elapsed, text: event }, ...this.view.log].slice(0, 12)
+      ? [{ side, time: this.view.elapsed, text: event, usage }, ...this.view.log].slice(0, 12)
       : this.view.log;
     this.update({ pilots, log });
   }
@@ -148,7 +180,7 @@ export class Match {
         channel.on("data", (data) => this.receive(data as Wire));
       };
       peer.on("connection", (c) => {
-        if (this.mode !== "host" || c.label !== "gg-rt1-" + this.game) return c.close();
+        if (this.mode !== "host" || c.label !== "gg-rt2-" + this.game) return c.close();
         bind(c);
       });
       peer.on("open", (id) => {
@@ -156,7 +188,7 @@ export class Match {
           this.deadline(600000, "邀请已过期，请创建新房间");
           this.update({ invite: location.origin + "/battle#" + this.game + "/" + id });
         } else
-          bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-rt1-" + this.game }));
+          bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-rt2-" + this.game }));
       });
       this.abort.signal.addEventListener("abort", () => peer.destroy(), { once: true });
     } catch {
@@ -190,8 +222,14 @@ export class Match {
   private begin() {
     if (this.abort.signal.aborted || this.view.phase !== "ready") return;
     clearTimeout(this.timer);
+    this.update({ phase: "opening" });
+    this.deadline(16000, "未开赛 · 首条战术等待超时");
+    this.seats.forEach((seat, i) => void this.decide(this.me + i, seat, this.view.board!));
+  }
+  private launch() {
+    if (this.view.phase !== "opening" || !this.pendingPlans.every(valid)) return;
+    clearTimeout(this.timer);
     this.update({ phase: "playing" });
-    if (this.mode !== "local") this.change(1 - this.me, { status: "好友战术" });
     this.pump();
   }
   private offline() {
@@ -202,7 +240,7 @@ export class Match {
       this.channel = undefined;
       return;
     }
-    this.requests.abort();
+    this.cancelPending("离线取消");
     this.pendingPlans = this.view.pilots.map((p) => p.plan);
     this.seats = [];
     this.update({
@@ -221,9 +259,10 @@ export class Match {
       if (this.view.phase === "ready") this.begin();
       return;
     }
-    if (this.view.phase !== "playing") return;
+    if (this.view.phase !== "playing" && this.view.phase !== "opening") return;
     if (packet.type === "plan" && this.mode === "host" && valid(packet.plan)) {
       this.pendingPlans[1] = packet.plan;
+      this.launch();
     }
     if (packet.type === "tick" && this.mode === "guest") {
       if (
@@ -236,7 +275,11 @@ export class Match {
         return;
       this.received++;
       this.queue.push(packet);
-      this.pump();
+      if (this.view.phase === "opening") {
+        if (this.pendingPlans[1] !== packet.plans[1]) return this.end("未开赛 · 首条战术未同步");
+        this.pendingPlans[0] = packet.plans[0];
+        this.launch();
+      } else this.pump();
     }
   }
 
@@ -254,13 +297,14 @@ export class Match {
     }
     this.busy = true;
     const plans = guest ? this.queue.shift()!.plans : [...this.pendingPlans];
+    if (!plans.every(valid)) return this.end("缺少模型指令");
     for (const [side, plan] of plans.entries()) {
       if (plan !== this.view.pilots[side].plan) {
         const peer = this.mode !== "local" && side !== this.me;
         this.change(
           side,
           { plan, ...(peer ? { status: "好友战术" } : {}) },
-          peer ? games[this.game].tactics[plan] : undefined,
+          peer ? "好友采用" + games[this.game].tactics[plan] : undefined,
         );
       }
     }
@@ -280,13 +324,35 @@ export class Match {
       });
   }
 
-  private async decide(side: number, account: Seat, board: Board) {
+  private measurement(side: number, tokens: number | null): Measurement {
+    return {
+      request: this.view.pilots[side].calls,
+      ms: Math.round(performance.now() - this.started[side]),
+      tokens,
+    };
+  }
+  private cancelPending(reason: string) {
+    this.requests.abort();
+    this.view.pilots.forEach((p, side) => {
+      if (p.thinking) this.change(side, { thinking: false }, reason, this.measurement(side, null));
+    });
+  }
+
+  private async decide(side: number, account: Seat, board: Board, retry = false) {
+    const opening = this.view.phase === "opening";
     this.running[side] = true;
     this.next[side] = this.view.elapsed + PLAN_MS;
+    this.started[side] = performance.now();
     this.change(side, { thinking: true, calls: this.view.pilots[side].calls + 1 });
     const timeout = AbortSignal.timeout(5500);
     const signal = AbortSignal.any([this.requests.signal, timeout]);
     const meta = games[this.game];
+    const compact =
+      account.provider === "deepseek" ||
+      (account.provider === "openrouter" && fastRouterEffort(account.model) === "none");
+    let used: number | null = null;
+    let invalid = "";
+    let retryOpening = false;
     try {
       const answer = await generate({
         account,
@@ -296,9 +362,12 @@ export class Match {
         proxy: false,
         jsonMode: false,
         temperature: 0.25,
-        limit: account.provider === "deepseek" ? 16 : 128,
+        limit: this.expandLimit[side] ? (compact ? 128 : 256) : compact ? 16 : 128,
         system:
-          meta.name + "。选取胜战术，只回一个数字。" + meta.tactics.map((label, i) => i + label).join(" "),
+          meta.name +
+          "。选取胜战术，只回一个数字。" +
+          meta.tactics.map((label, i) => i + label).join(" ") +
+          (retry ? " 严格仅输出0、1、2或3，不要解释。" : ""),
         text:
           "剩" +
           Math.ceil((MATCH_MS - this.view.elapsed) / 1000) +
@@ -309,19 +378,40 @@ export class Match {
           "敌" +
           board.scores[1 - side] +
           " " +
-          board.hints[side],
+          board.hints[side] +
+          (opening ? "" : " 当前战术" + this.view.pilots[side].plan),
       });
       signal.throwIfAborted();
-      const used = answer.totalTokens;
-      if (Number.isFinite(used) && used > 0)
-        this.change(side, { tokens: this.view.pilots[side].tokens + used });
-      const plan = answer.truncated || answer.refused ? null : parsePlan(answer.rawText);
-      if (plan === null) throw Error();
+      if (Number.isFinite(answer.totalTokens) && answer.totalTokens > 0) used = answer.totalTokens;
+      // A truncated opening may otherwise repeat on every subsequent update.
+      if (answer.truncated || !answer.rawText.trim()) this.expandLimit[side] = true;
+      const plan = parsePlan(answer.rawText, meta.tactics);
+      invalid = answer.refused
+        ? "模型拒答"
+        : answer.truncated
+          ? "输出截断"
+          : !answer.rawText.trim()
+            ? "未返回正文"
+            : plan === null
+              ? "战术格式错误"
+              : "";
+      if (invalid || plan === null) throw Error();
       this.pendingPlans[side] = plan;
-      if (this.mode === "guest") this.send({ type: "plan", plan });
-      if (signal.aborted) return;
       this.failures[side] = 0;
-      this.change(side, { thinking: false, status: "模型指挥" }, "采用" + meta.tactics[plan]);
+      const pilot = this.view.pilots[side];
+      this.change(
+        side,
+        {
+          thinking: false,
+          status: "模型指挥",
+          accepted: pilot.accepted + 1,
+          tokens: pilot.tokens + (used ?? 0),
+          ...(opening ? { plan } : {}),
+        },
+        "采用" + meta.tactics[plan],
+        this.measurement(side, used),
+      );
+      if (this.mode === "guest") this.send({ type: "plan", plan });
     } catch (error) {
       if (this.requests.signal.aborted) return;
       const code = error instanceof ModelError ? error.status : undefined;
@@ -329,19 +419,42 @@ export class Match {
         ? "响应超时"
         : code
           ? "HTTP " + code
-          : error instanceof ModelError
-            ? "请求失败"
-            : "无效回复";
+          : invalid ||
+            (error instanceof ModelError && error.message.includes("无法解析") ? "响应格式异常" : "请求失败");
       const disable = !!code && [400, 401, 402, 403, 404, 422].includes(code);
       const count = ++this.failures[side];
       this.next[side] = disable
         ? Infinity
         : this.view.elapsed + PLAN_MS * (code === 429 ? 3 : Math.min(4, 2 ** (count - 1)));
-      const notice = reason + (disable ? " · 本局转本地" : " · 沿用战术");
-      this.change(side, { thinking: false, status: notice }, notice);
+      retryOpening =
+        opening && !retry && !disable && code !== 429 && !timeout.aborted && invalid !== "模型拒答";
+      const notice =
+        reason +
+        (opening
+          ? retryOpening
+            ? " · 重试首条"
+            : " · 未就绪"
+          : disable
+            ? " · 停用接口，沿用指令"
+            : " · 沿用指令");
+      this.change(
+        side,
+        {
+          thinking: false,
+          status: notice,
+          tokens: this.view.pilots[side].tokens + (used ?? 0),
+        },
+        notice,
+        this.measurement(side, used),
+      );
+      if (opening && !retryOpening)
+        return this.end("未开赛 · " + sides[side] + reason + "，请检查模型或密钥");
     } finally {
       this.running[side] = false;
     }
+    if (this.requests.signal.aborted) return;
+    if (retryOpening) return void this.decide(side, account, board, true);
+    if (opening && this.mode !== "guest") this.launch();
   }
 
   end(message: string, notify = true) {
@@ -352,7 +465,7 @@ export class Match {
         this.channel.send({ type: "stop" });
       } catch {}
     }
-    this.requests.abort();
+    this.cancelPending("结束取消");
     this.abort.abort();
     this.port?.close();
     this.seats = [];

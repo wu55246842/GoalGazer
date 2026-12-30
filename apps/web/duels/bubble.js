@@ -34,6 +34,89 @@ mount(async () => {
     return moves;
   }
 
+  // The engine moves a tile in ~142 ms, but we can only issue commands every 200 ms.
+  // Check the whole retreat at that cadence, including earlier chain detonations.
+  function escape(p, danger, blocked) {
+    const stride = Math.ceil(arena.stepDuration(p) / 200) * 200;
+    const queue = [{ x: p.x, y: p.y, depth: 0, first: 4 }];
+    const seen = new Set([key(p.x, p.y)]);
+    if (blocked) seen.add(key(blocked.x, blocked.y));
+    for (const cell of queue) {
+      const due = danger.get(key(cell.x, cell.y));
+      if (due === undefined) return cell.first;
+      if (due <= arena.tick + cell.depth * stride + arena.stepDuration(p) / 2 + 25) continue;
+      for (const [dir, [dx, dy]] of DIRS.entries()) {
+        const x = cell.x + dx,
+          y = cell.y + dy,
+          k = key(x, y);
+        if (seen.has(k) || arena.tileAt(x, y) || arena.bombAt(x, y)) continue;
+        seen.add(k);
+        queue.push({ x, y, depth: cell.depth + 1, first: cell.depth ? cell.first : dir });
+      }
+    }
+    return null;
+  }
+
+  function hazards(extra) {
+    const danger = arena.dangerMap(extra);
+    for (const b of arena.bombs) {
+      if (b.kind === "mine" || b.kind === "gas") danger.set(key(b.x, b.y), arena.tick);
+    }
+    for (const shot of arena.projectiles) {
+      const [dx, dy] = DIRS[shot.dir];
+      for (let n = 1; n <= shot.steps; n++) {
+        const x = shot.x + n * dx,
+          y = shot.y + n * dy;
+        if (arena.tileAt(x, y) === 1) break;
+        const k = key(x, y);
+        danger.set(
+          k,
+          Math.min(
+            danger.get(k) ?? Infinity,
+            shot.next + (n - 1) * (shot.kind === "rocket" ? 50 : 4000 / 35),
+          ),
+        );
+        if (arena.tileAt(x, y) === 2 && shot.kind !== "flame") break;
+      }
+    }
+    return danger;
+  }
+
+  const aim = [0, 0];
+  function grenadeEscape(p, dir) {
+    // A throw stops before the first wall or crate, sometimes at the thrower's feet.
+    const [dx, dy] = DIRS[dir];
+    let { x, y } = p;
+    for (let n = 0; n < 2 && !arena.tileAt(x + dx, y + dy); n++) {
+      x += dx;
+      y += dy;
+    }
+    if (arena.bombAt(x, y)) return null;
+    const landing = { x, y, range: 1, due: arena.tick + 900 };
+    return escape(p, hazards(landing), landing);
+  }
+  // Weapons fire along the facing direction, not along the escape path.
+  function shotAt(p, enemy, plan) {
+    const options = [];
+    for (const [dir, [dx, dy]] of DIRS.entries()) {
+      const reach = p.weapon === "rocket" ? 15 : p.weapon === "grenade" ? 2 : 3;
+      for (let n = 1; n <= reach; n++) {
+        const x = p.x + dx * n,
+          y = p.y + dy * n;
+        const tile = arena.tileAt(x, y);
+        if (tile === 1 || arena.bombAt(x, y)) break;
+        const hit = enemy.x === x && enemy.y === y;
+        if (hit || tile === 2) {
+          if (p.weapon === "rocket" && n <= 2) break;
+          if (p.weapon === "ice" && !hit) break;
+          options.push({ dir, priority: (hit && plan === 2 ? 20 : 0) - n });
+          break;
+        }
+      }
+    }
+    return options.sort((a, b) => b.priority - a.priority)[0]?.dir;
+  }
+
   return {
     frames: 8,
     frameMs: 25,
@@ -41,17 +124,17 @@ mount(async () => {
       const p = players[side],
         enemy = players[1 - side],
         legal = choices(p);
-      const danger = arena.dangerMap();
-      const safe = (x, y) => !danger.has(key(x, y));
+      const danger = hazards();
+      const safe = (x, y) => !danger.has(key(x, y)) && !arena.bombAt(x, y);
       const nearBox = (x, y) => DIRS.some(([dx, dy]) => arena.tileAt(x + dx, y + dy) === 2);
       const dist = (x, y) => Math.abs(x - enemy.x) + Math.abs(y - enemy.y);
       const directions = [0, 1, 2, 3].filter((i) => i in legal);
       if (p.move || !directions.length) return 4;
       const next = (i) => [p.x + DIRS[i][0], p.y + DIRS[i][1]];
-      if (!safe(p.x, p.y)) {
-        const escape = arena.escapeRoute(p)?.[0];
-        if (directions.includes(escape)) return escape;
-        return directions.find((i) => safe(...next(i))) ?? directions[0];
+      if (danger.has(key(p.x, p.y))) {
+        const route = escape(p, danger);
+        if (route !== null) return route;
+        return directions.find((i) => safe(...next(i))) ?? 4;
       }
       const pickup = (x, y) => arena.items.has(key(x, y));
       const chase = (x, y) => dist(x, y) <= 1;
@@ -62,16 +145,28 @@ mount(async () => {
         [pickup, nearBox, chase],
       ][plan];
       const loot = directions.find((i) => pickup(...next(i)) && safe(...next(i)));
-      if (loot !== undefined && plan === 1) return loot;
+      if (loot !== undefined && (plan === 1 || plan === 3)) return loot;
       const attack = dist(p.x, p.y) <= p.range + 1;
-      if (
-        (nearBox(p.x, p.y) || attack) &&
-        (plan !== 3 || step % 4 === 0) &&
-        directions.some((i) => i + 5 in legal)
-      ) {
-        const route = arena.escapeRoute(p, { x: p.x, y: p.y, range: p.range, due: arena.tick + 1714 });
-        if (route && route.length <= 3 && directions.includes(route[0]) && route[0] + 5 in legal)
-          return route[0] + 5;
+      if (9 in legal && (plan !== 3 || step % 4 === 0)) {
+        const weapon = p.weapon;
+        if (weapon && !["mine", "gas"].includes(weapon)) {
+          const dir = shotAt(p, enemy, plan);
+          if (dir !== undefined) {
+            aim[side] = dir;
+            // Retreat sideways or backwards. Never follow a live projectile.
+            if (weapon === "grenade") {
+              const retreat = grenadeEscape(p, dir);
+              if (retreat !== null) return 5 + retreat;
+            } else {
+              const retreat = directions.find((i) => i !== dir && safe(...next(i)));
+              return 5 + (retreat ?? 4);
+            }
+          }
+        } else if (nearBox(p.x, p.y) || attack) {
+          const extra = { x: p.x, y: p.y, range: p.range, due: arena.tick + 60000 / 35 };
+          const route = escape(p, hazards(extra));
+          if (route !== null && route + 5 in legal) return route + 5;
+        }
       }
       if (loot !== undefined) return loot;
       for (const target of targets) {
@@ -87,7 +182,7 @@ mount(async () => {
       if (frame === 0)
         players.forEach((p, i) => {
           const dir = moves[i] % 5;
-          if (dir !== 4) p.dir = dir;
+          if (moves[i] >= 5 && p.weapon) p.dir = aim[i];
           if (moves[i] >= 5) arena.placeBomb(p);
           if (dir !== 4) arena.tryMove(p, dir);
         });
@@ -96,7 +191,7 @@ mount(async () => {
     snapshot() {
       return {
         hints: players.map((p, i) => {
-          const d = arena.dangerMap();
+          const d = hazards();
           const nearest = Math.min(
             ...[...arena.items.values()].map((q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y)),
           );
@@ -109,6 +204,7 @@ mount(async () => {
             (Number.isFinite(nearest) ? nearest : "无") +
             " 射程" +
             p.range +
+            (p.weapon ? " 武器" + p.weapon : "") +
             (d.has(key(p.x, p.y)) ? " 危险" : "")
           );
         }),

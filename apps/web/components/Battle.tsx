@@ -113,7 +113,7 @@ function Arena({
   const arena = useRef<HTMLElement>(null);
   const { phase, board, connected, invite, opponentReady } = view;
   const done = phase === "done",
-    active = phase === "ready" || phase === "playing";
+    active = phase === "ready" || phase === "opening" || phase === "playing";
   const remaining = Math.ceil((MATCH_MS - view.elapsed) / 1000);
   const error = checkSeats(seats);
   const waiting = mode !== "local" && !connected;
@@ -121,23 +121,25 @@ function Arena({
     ? view.message
     : phase === "loading"
       ? "正在加载游戏"
-      : phase === "playing"
-        ? view.offline
-          ? "连接中断 · 本地续赛"
-          : "实时竞赛中"
-        : phase === "ready"
-          ? "已就绪，等待对方确认"
-          : opponentReady
-            ? "对方已就绪"
-            : connected
-              ? "双方已连接"
-              : mode === "local"
-                ? "等待开局"
-                : invite
-                  ? "等待好友加入"
-                  : connectedByUser
-                    ? "正在连接房间"
-                    : "收到对战邀请";
+      : phase === "opening"
+        ? "正在获取双方首条模型指令"
+        : phase === "playing"
+          ? view.offline
+            ? "连接中断 · 本地续赛"
+            : "实时竞赛中"
+          : phase === "ready"
+            ? "已就绪，等待对方确认"
+            : opponentReady
+              ? "对方已就绪"
+              : connected
+                ? "双方已连接"
+                : mode === "local"
+                  ? "等待开局"
+                  : invite
+                    ? "等待好友加入"
+                    : connectedByUser
+                      ? "正在连接房间"
+                      : "收到对战邀请";
 
   useEffect(() => {
     let disposed = false;
@@ -154,7 +156,7 @@ function Arena({
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
-    fetch("/arcade/duel-" + game + ".json?v=rt1-" + source.ref, { signal: load.signal })
+    fetch("/arcade/duel-" + game + ".json?v=rt2-" + source.ref, { signal: load.signal })
       .then((res) => res.json())
       .then((file) => {
         if (file.ref !== source.ref || !file.html) throw new Error();
@@ -306,8 +308,8 @@ function Arena({
             <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
               <h3 className="font-bold text-sky-200 text-sm">实时竞赛 · {MATCH_MS / 1000} 秒</h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
-                两边独立更新战术，本地角色持续行动。每方每 {PLAN_MS / 1000} 秒最多请求一次，每局最多 {MAX_CALLS}{" "}
-                次。模型超时或出错时沿用当前战术。
+                双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新，
+                失败时沿用该方上次的模型指令。每方最多 {MAX_CALLS} 次请求，含开赛前至多一次重试。
               </p>
             </div>
             <p className="text-xs leading-5 text-slate-400">
@@ -315,7 +317,9 @@ function Arena({
               密钥仅在本页内存中使用，直连所选平台。{mode === "local" ? "同屏仅适合可信设备。" : ""}
               已发出的请求可能计费，超时用量可能未回传。
             </p>
-            {error && seats.every((s) => s.apiKey.trim()) && <p className="text-xs text-amber-300">{error}</p>}
+            {error && seats.every((s) => s.apiKey.trim()) && (
+              <p className="text-xs text-amber-300">{error}</p>
+            )}
             <button
               className={primary}
               disabled={!!error || waiting || phase !== "idle"}
@@ -330,7 +334,10 @@ function Arena({
           </>
         )}
         {active && (
-          <button className={button + " w-full text-rose-300"} onClick={() => match.current?.end("已手动停止")}>
+          <button
+            className={button + " w-full text-rose-300"}
+            onClick={() => match.current?.end("已手动停止")}
+          >
             结束对局
           </button>
         )}
@@ -339,7 +346,7 @@ function Arena({
             {mode === "host" ? "创建新房间" : "返回同屏准备"}
           </button>
         )}
-        {(phase === "playing" || done) && board && (
+        {(phase === "opening" || phase === "playing" || done) && board && (
           <>
             <div className="h-1 overflow-hidden rounded-full bg-slate-800">
               <div
@@ -362,7 +369,9 @@ function Arena({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <strong className={colors[i]}>{sides[i]}</strong>
-                    <span className="font-bold text-sm">{meta.tactics[pilot.plan]}</span>
+                    <span className="font-bold text-sm">
+                      {pilot.plan === null ? "尚无指令" : meta.tactics[pilot.plan]}
+                    </span>
                   </div>
                   <div className="mt-2 flex flex-wrap justify-between gap-1 text-slate-300">
                     <span
@@ -370,11 +379,15 @@ function Arena({
                         pilot.thinking ? "text-cyan-300" : pilot.status.includes("·") ? "text-amber-300" : ""
                       }
                     >
-                      {pilot.thinking ? "分析中 · 持续行动" : pilot.status}
+                      {pilot.thinking
+                        ? phase === "opening"
+                          ? "请求首条战术中"
+                          : "分析中 · 持续行动"
+                        : pilot.status}
                     </span>
                     {mine && (
                       <span className="tabular-nums">
-                        {pilot.calls}/{MAX_CALLS} 次 · {pilot.tokens} tokens
+                        {pilot.calls}/{MAX_CALLS} 次 · 有效 {pilot.accepted} · {pilot.tokens} tokens
                       </span>
                     )}
                   </div>
@@ -383,15 +396,32 @@ function Arena({
             })}
             <div className="border-t border-slate-700 pt-3">
               <h3 className="mb-2 font-semibold text-sm">战术动态</h3>
-              <div className="max-h-44 space-y-2 overflow-auto text-xs">
+              <p className="mb-2 text-xs leading-5 text-slate-400">
+                {mode === "local" ? "每次请求" : "仅本方请求"}显示实测耗时和新增用量。未回传的用量不计入合计。
+              </p>
+              <div className="max-h-64 space-y-2 overflow-auto text-xs" aria-label="战术记录">
                 {view.log.map((entry, i) => (
-                  <div className="flex gap-2" key={view.log.length - i}>
-                    <span className="text-slate-500 tabular-nums">{(entry.time / 1000).toFixed(1)}s</span>
-                    <span className={colors[entry.side]}>{sides[entry.side]}</span>
-                    <span className="text-slate-300">{entry.text}</span>
+                  <div
+                    key={view.log.length - i}
+                    className="rounded-lg bg-slate-950/50 px-2.5 py-2 tabular-nums"
+                  >
+                    <div className="flex gap-2">
+                      <span className="text-slate-400">
+                        {entry.time ? (entry.time / 1000).toFixed(1) + "s" : "赛前"}
+                      </span>
+                      <span className={colors[entry.side]}>{sides[entry.side]}</span>
+                      <span className={entry.text.includes("·") ? "text-amber-300" : "text-slate-100"}>
+                        {entry.text}
+                      </span>
+                    </div>
+                    {entry.usage && (
+                      <div className="mt-1 font-mono text-slate-400">
+                        #{entry.usage.request} · {entry.usage.ms} ms ·{" "}
+                        {entry.usage.tokens === null ? "用量未回传" : "+" + entry.usage.tokens + " tokens"}
+                      </div>
+                    )}
                   </div>
                 ))}
-                <p className="text-slate-400">0.0s　双方启动本地战术</p>
               </div>
             </div>
           </>

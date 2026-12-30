@@ -154,7 +154,7 @@ test("两名玩家使用不同平台直接对战", async ({ page }) => {
   }
   await page.getByRole("button", { name: "开始对战" }).click();
   await expect(page.getByRole("status")).toHaveText("实时竞赛中");
-  await expect(page.getByText(/15 tokens/)).toHaveCount(2);
+  await expect(page.getByText(/有效 1 · 15 tokens/)).toHaveCount(2);
   await expect(page.getByText("采用切断路线")).toBeVisible();
   await page.getByText("结束对局").click();
   expect(calls).toEqual([1,1]);
