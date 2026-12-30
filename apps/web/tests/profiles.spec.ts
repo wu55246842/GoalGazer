@@ -41,7 +41,7 @@ test("对战配置 · 分别保存、跨游戏回填、修改及清除，恢复�
   await b.locator("input[type=url]").fill("https://example.net/v1");
   await expect(b.locator(pass)).toHaveValue("");
   await b.getByText("清除本机配置").click();
-  await expect(b.locator("select")).toHaveValue("openrouter");
+  await expect(b.locator('select[id$="-platform"]')).toHaveValue("openrouter");
   await page.reload();
   await expect(a.locator(model)).toHaveValue("new-model");
   await expect(a.locator(pass)).toHaveValue(blue);
