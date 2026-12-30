@@ -6,7 +6,8 @@ export function mount(create) {
     const port = e.ports[0];
     const fail = () => port.postMessage({ error: true });
     try {
-      const game = await create();
+      let round = 1;
+      let game = await create(round);
       let nextFrame = 0;
       let turn = 0,
         busy = false,
@@ -15,7 +16,7 @@ export function mount(create) {
         game.draw?.();
         state = game.snapshot();
         const { options, ...display } = state;
-        port.postMessage({ turn, ...display });
+        port.postMessage({ turn, round, ...display });
       }
       port.onmessage = ({ data }) => {
         try {
@@ -56,8 +57,14 @@ export function mount(create) {
                 busy = false;
                 turn++;
                 setTimeout(
-                  () => {
+                  async () => {
                     try {
+                      // A double knockout starts a fresh arena. The shared clock, both
+                      // commands and usage totals continue across the replay.
+                      if (game.finished && game.snapshot().winner === -1) {
+                        game = await create(++round, data.opener === 1 ? 1 : 0);
+                        nextFrame = 0;
+                      }
                       present();
                     } catch {
                       fail();

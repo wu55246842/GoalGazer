@@ -123,6 +123,7 @@ test("mobile guide, provider table and playable duel entry", async ({ page }) =>
   }
   await expect(page.locator("h1")).toContainText("气垫球");
   await expect(page.locator('main input[type="password"]')).toHaveCount(2);
+  await expect(page.getByRole("status")).toHaveText("等待开局", {timeout: 18000});
   await page.getByRole("button", { name: "创建好友房" }).click();
   await expect(page.getByRole("button", { name: "返回同屏" })).toBeVisible();
 });

@@ -1,16 +1,22 @@
 import Game from "upstream/game.js";
 import { mount, ids, colors, ctx, disc, floor, winner, stroke } from "./runtime";
 
-mount(() => {
+mount((round, opener) => {
   const game = new Game();
   const players = ids.map((id, i) => {
     game.addPlayer({ id, emit() {} }, id);
     return Object.assign(game.players[id], {
       x: 1100 + i * 800,
-      y: 1500,
+      // A mirrored head-on shootout otherwise ties forever. Alternate first fire
+      // in extra rounds, starting with the shared random draw.
+      fireCooldown: round > 1 && i !== (round + opener) % 2 ? 0.13 : 0,
+      y: 1500 + (round === 1 ? 0 : ((round * 151) % 600) - 300),
+
       direction: i ? -Math.PI / 2 : Math.PI / 2,
     });
   });
+  let hp = 200,
+    idleFrames = 0;
   const headings = [
     "北",
     "东北偏北",
@@ -42,6 +48,8 @@ mount(() => {
       const sign = (Math.floor(step / 6) + side) % 2 ? 1 : -1;
       const nearWall = Math.min(me.x, me.y, 3000 - me.x, 3000 - me.y) < 140;
       if (nearWall) return (Math.round((Math.atan2(1500 - me.x, me.y - 1500) * 8) / Math.PI) + 16) % 16;
+      // Break endless evasive orbits by closing for a shot when neither ship hits.
+      if (idleFrames > 720 && (side === round % 2 || idleFrames > 840)) return 16;
       if (plan === 1) return 16;
       if (plan === 3 && d < 680 && step % 3 !== 0) return (aim + 24) % 16;
       if (
@@ -64,6 +72,9 @@ mount(() => {
         );
       });
       game.update();
+      const remaining = players[0].hp + players[1].hp;
+      idleFrames = remaining === hp ? idleFrames + 1 : 0;
+      hp = remaining;
     },
     snapshot() {
       const scores = players.map((p) => p.hp);
@@ -80,7 +91,7 @@ mount(() => {
         options: [headings, headings],
         scores,
         finished: this.finished,
-        winner: winner(scores),
+        winner: scores.every((score) => score <= 0) ? -1 : winner(scores),
       };
     },
     draw() {

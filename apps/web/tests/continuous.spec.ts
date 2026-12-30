@@ -52,7 +52,8 @@ test("实时竞赛 · 双方接口异常时持续计时，无越界动作或重�
   expect([blue, pink]).toEqual([2, 2]);
 });
 
-test("实时竞赛 · 一方请求挂起，另一方继续多次决策，全局不超过六次", async ({ page }) => {
+test("实时竞赛 · 一方请求挂起，另一方继续多次决策，跨过旧时限后仍能决胜", async ({ page }) => {
+  test.setTimeout(150000);
   let blue = 0,
     pink = 0;
   await page.route(router, (r) => {
@@ -82,9 +83,8 @@ test("实时竞赛 · 一方请求挂起，另一方继续多次决策，全局�
   await expect(page.getByText(/响应超时 · 沿用指令/).first()).toBeVisible({ timeout: 16000 });
   await expect.poll(() => blue, { timeout: 5000 }).toBe(3);
   expect(pink).toBe(2);
-  await expect(page.getByRole("status")).toHaveText(/^(对局结束|时间到) · /, { timeout: 41000 });
-  expect(blue).toBeGreaterThan(2);
-  expect(blue).toBeLessThanOrEqual(6);
+  await expect(page.getByRole("status")).toHaveText(/^对局结束 · (蓝方|粉方)获胜$/, { timeout: 120000 });
+  expect(blue).toBeGreaterThan(6);
   expect(pink).toBeLessThan(blue);
 });
 test("连续托管 · 单人接口不可用时各引擎用本地操作，仍可手动暂停", async ({ page }) => {

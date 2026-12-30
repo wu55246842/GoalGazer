@@ -1,12 +1,19 @@
 import { fastRouterEffort, accountIssue, type Account } from "./platforms";
 import { generate, ModelError } from "./generate";
 import type { DataConnection } from "peerjs";
-import { games, MATCH_MS, PLAN_MS, MAX_CALLS, STEP_MS, type GameID } from "./duel-catalog";
+import { games, PLAN_MS, STEP_MS, type GameID } from "./duel-catalog";
 export { games, type GameID } from "./duel-catalog";
 export type Mode = "local" | "host" | "guest";
 export type Seat = Account;
 export const sides = ["蓝方", "粉方"];
-type Board = { turn: number; scores: number[]; hints: string[]; finished: boolean; winner: number };
+type Board = {
+  turn: number;
+  round: number;
+  scores: number[];
+  hints: string[];
+  finished: boolean;
+  winner: number;
+};
 type Pilot = {
   plan: number | null;
   calls: number;
@@ -58,7 +65,7 @@ export function checkSeats(seats: Seat[]) {
   return "";
 }
 
-type Tick = { type: "tick"; n: number; plans: number[] };
+type Tick = { type: "tick"; n: number; plans: number[]; opener: number };
 type Wire = { type: "ready" | "stop" } | { type: "plan"; plan: number } | Tick;
 const valid = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 4;
 
@@ -99,6 +106,7 @@ export class Match {
   private busy = false;
   private queue: Tick[] = [];
   private received = 0;
+  private opener = Math.floor(Math.random() * 2);
   private pendingPlans: (number | null)[] = [null, null];
   private started = [0, 0];
   private expandLimit = [false, false];
@@ -143,13 +151,9 @@ export class Match {
       const elapsed = b.turn * STEP_MS[this.game];
       this.update({ board: b, elapsed, phase: b.turn ? "playing" : "idle" });
       if (!b.turn) return;
-      if (b.finished || elapsed >= MATCH_MS) {
-        const [a, c] = b.scores;
-        const win = b.finished ? b.winner : a === c ? -1 : Number(a < c);
-        return this.end(
-          (b.finished ? "对局结束" : "时间到") + " · " + (win < 0 ? "平局" : sides[win] + "获胜"),
-          false,
-        );
+      if (b.finished) {
+        if (b.winner !== 0 && b.winner !== 1) return this.end("游戏结算异常");
+        return this.end("对局结束 · " + sides[b.winner] + "获胜", false);
       }
       this.pump();
     };
@@ -180,7 +184,7 @@ export class Match {
         channel.on("data", (data) => this.receive(data as Wire));
       };
       peer.on("connection", (c) => {
-        if (this.mode !== "host" || c.label !== "gg-rt2-" + this.game) return c.close();
+        if (this.mode !== "host" || c.label !== "gg-rt3-" + this.game) return c.close();
         bind(c);
       });
       peer.on("open", (id) => {
@@ -188,7 +192,7 @@ export class Match {
           this.deadline(600000, "邀请已过期，请创建新房间");
           this.update({ invite: location.origin + "/battle#" + this.game + "/" + id });
         } else
-          bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-rt2-" + this.game }));
+          bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-rt3-" + this.game }));
       });
       this.abort.signal.addEventListener("abort", () => peer.destroy(), { once: true });
     } catch {
@@ -267,12 +271,14 @@ export class Match {
     if (packet.type === "tick" && this.mode === "guest") {
       if (
         packet.n !== this.received ||
+        (packet.opener !== 0 && packet.opener !== 1) ||
         !Array.isArray(packet.plans) ||
         packet.plans.length !== 2 ||
         !packet.plans.every(valid) ||
-        this.queue.length >= MATCH_MS / STEP_MS[this.game]
+        this.queue.length >= 256 // Bounded network backlog, independent of match duration.
       )
         return;
+      this.opener = packet.opener;
       this.received++;
       this.queue.push(packet);
       if (this.view.phase === "opening") {
@@ -308,19 +314,13 @@ export class Match {
         );
       }
     }
-    if (this.mode === "host") this.send({ type: "tick", n: board.turn, plans });
-    this.port!.postMessage({ turn: board.turn, plans, catchUp: this.queue.length > 1 });
-    // No model callback can advance the clock. Each side has a separate budget and abort deadline.
+    if (this.mode === "host") this.send({ type: "tick", n: board.turn, plans, opener: this.opener });
+    this.port!.postMessage({ turn: board.turn, plans, opener: this.opener, catchUp: this.queue.length > 1 });
+    // No model callback can advance the clock. Each side has an independent cadence and abort deadline.
     if (this.queue.length <= 1 && (!guest || this.channel?.open))
       this.seats.forEach((seat, i) => {
         const side = this.me + i;
-        if (
-          !this.running[side] &&
-          this.view.elapsed >= this.next[side] &&
-          this.view.elapsed <= MATCH_MS - PLAN_MS &&
-          this.view.pilots[side].calls < MAX_CALLS
-        )
-          void this.decide(side, seat, board);
+        if (!this.running[side] && this.view.elapsed >= this.next[side]) void this.decide(side, seat, board);
       });
   }
 
@@ -369,9 +369,7 @@ export class Match {
           meta.tactics.map((label, i) => i + label).join(" ") +
           (retry ? " 严格仅输出0、1、2或3，不要解释。" : ""),
         text:
-          "剩" +
-          Math.ceil((MATCH_MS - this.view.elapsed) / 1000) +
-          "秒 " +
+          (board.round > 1 ? "加赛" + (board.round - 1) + " " : "") +
           meta.unit +
           "我" +
           board.scores[side] +

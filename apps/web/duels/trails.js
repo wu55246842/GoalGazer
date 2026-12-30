@@ -2,7 +2,7 @@ import { evaluateCollisions } from "upstream/collision.ts";
 import { pointToCellId } from "upstream/trailGrid.ts";
 import { colors, ctx, disc, floor, ids, mount, stroke } from "./runtime";
 
-mount(() => {
+mount((round) => {
   const metrics = { columns: 24, rows: 14, cellSize: 50 };
   const dirs = [
     [0, -50],
@@ -13,7 +13,9 @@ mount(() => {
   const riders = ids.map((playerId, i) => ({
     playerId,
     x: i ? 1025 : 175,
-    y: i ? 425 : 275,
+    // Vary the starting lanes on double crashes so identical commands cannot
+    // replay the same symmetrical board indefinitely.
+    y: round === 1 ? (i ? 425 : 275) : 75 + ((round * (i ? 5 : 7) + (i ? 2 : 0)) % 12) * 50,
     dir: i ? 3 : 1,
     path: [],
   }));

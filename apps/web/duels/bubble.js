@@ -1,6 +1,6 @@
 import { mount } from "./runtime";
 
-mount(async () => {
+mount(async (round) => {
   while (!arena) await new Promise((resolve) => setTimeout(resolve, 30));
   net = {
     active: true,
@@ -17,7 +17,24 @@ mount(async () => {
   options.mode = "online";
   arena.input.keyboard.enabled = false;
   arena.humanInput = () => {};
-  arena.startRound(true);
+  arena.round = round;
+  arena.startRound(false);
+  // The upstream 180-second score tiebreak is disabled for survival duels.
+  arena.remaining = Infinity;
+  const heat = [];
+  for (let y = 1; y < ROWS - 1; y++)
+    for (let x = 1; x < COLS - 1; x++) {
+      if (arena.tileAt(x, y) === 1) continue;
+      const edge = Math.min(x, y, COLS - 1 - x, ROWS - 1 - y);
+      const angle = Math.atan2(y - ROWS / 2, x - COLS / 2);
+      heat.push({ x, y, edge, angle });
+    }
+  // Rotate the starting edge across replays, identically on both peers.
+  heat.sort((a, b) => a.edge - b.edge || (round % 2 ? a.angle - b.angle : b.angle - a.angle));
+  let lastScore = 0,
+    lastProgress = 0,
+    burning = false,
+    nextFire = 0;
   const players = arena.players;
 
   function choices(p) {
@@ -186,6 +203,19 @@ mount(async () => {
           if (moves[i] >= 5) arena.placeBomb(p);
           if (dir !== 4) arena.tryMove(p, dir);
         });
+      // Once scoring stalls, close off one cell at a time using the engine's
+      // own flame physics. A hit, never the clock or score, decides survival.
+      const score = players[0].score + players[1].score;
+      if (score !== lastScore) {
+        lastScore = score;
+        lastProgress = arena.tick;
+      }
+      if (arena.tick - lastProgress >= 15000) burning = true;
+      if (burning && heat.length && arena.tick >= nextFire) {
+        const { x, y } = heat.shift();
+        arena.addFlame(x, y, -1, "fire", Infinity);
+        nextFire = arena.tick + 400;
+      }
       arena.update(0, 25, true);
     },
     snapshot() {
@@ -205,6 +235,7 @@ mount(async () => {
             " 射程" +
             p.range +
             (p.weapon ? " 武器" + p.weapon : "") +
+            (burning ? " 火圈收缩" : "") +
             (d.has(key(p.x, p.y)) ? " 危险" : "")
           );
         }),

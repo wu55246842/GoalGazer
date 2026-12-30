@@ -67,7 +67,7 @@ test("泡泡竞技场 · OpenRouter 与直连并行首发，截断仅重试一�
   await page.getByText("开始对战").click();
   await expect(page.getByText("采用谨慎避险")).toBeVisible();
   await expect(page.getByText("输出截断 · 重试首条")).toBeVisible();
-  await expect(page.locator("time")).toHaveText("00:36");
+  await expect(page.locator("time")).toHaveText("00:00");
   await expect(page.getByLabel("蓝方指挥台")).toContainText("尚无指令");
   await expect.poll(() => blue).toBe(2);
   await page.waitForTimeout(180);
@@ -79,7 +79,7 @@ test("泡泡竞技场 · OpenRouter 与直连并行首发，截断仅重试一�
   await expect(page.getByLabel("蓝方指挥台")).toContainText("有效 1 · 276 tokens");
   await expect(page.getByLabel("蓝方指挥台")).toContainText("优先炸箱");
   expect(pink).toBe(1);
-  await expect(page.locator("time")).toHaveText(/00:2[0-8]/, { timeout: 14000 });
+  await expect(page.locator("time")).toHaveText(/00:(0[89]|1[0-4])/, { timeout: 14000 });
   await expect(page.getByLabel("粉方指挥台")).toContainText("有效 2 · 120 tokens");
   await expect(page.getByRole("status")).toHaveText("实时竞赛中");
   await page.getByText("结束对局").click();
@@ -114,7 +114,7 @@ test("空正文或冲突指令不能触发开赛，首发重试有上限", async
   await expect(page.getByText("未返回正文 · 重试首条")).toBeVisible();
   await expect(page.getByLabel("蓝方指挥台")).toContainText("有效 0");
   await expect(page.getByText(/用量未回传/).first()).toBeVisible();
-  await expect(page.locator("time")).toHaveText("00:36");
+  await expect(page.locator("time")).toHaveText("00:00");
   expect([blue, pink]).toEqual([2, 1]);
 });
 
@@ -158,4 +158,27 @@ test("泡泡竞技场 · 三种曾在六秒内自伤的组合均能进入第二�
     );
     expect(result, plans.join("/")).toBe(40);
   }
+});
+
+test("星舰双杀 · 自动加赛并保留累计用量，直到一方获胜", async ({ page }) => {
+  await page.route(router, (r) =>
+    r.fulfill({
+      json: {
+        choices: [{ message: { content: "1" }, finish_reason: "stop" }],
+        usage: { total_tokens: 21 },
+      },
+    }),
+  );
+  await page.goto("/battle/orbit");
+  await expect(page.getByRole("status")).toHaveText("等待开局", { timeout: 18000 });
+  for (const [i, name] of ["blue", "pink"].entries())
+    await page
+      .locator("input[type=password]")
+      .nth(i)
+      .fill("mock-orbit-" + name);
+  await page.getByText("开始对战").click();
+  await expect(page.getByRole("status")).toHaveText(/^对局结束 · (蓝方|粉方)获胜$/, { timeout: 20000 });
+  await expect(page.getByText(/加赛第 1 场/)).toBeVisible();
+  await expect(page.getByText(/有效 1 · 21 tokens/)).toHaveCount(2);
+  await expect(page.locator("time")).toHaveText("00:05");
 });

@@ -50,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
             <footer className="border-t border-slate-800/70 bg-[#050811]/80 py-6 mt-12">
               <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
-                <p>GoalGazer AI Arcade · 自备 API Key · 对战密钥不保存</p>
+                <p>GoalGazer AI Arcade · 自备 API Key · 对战配置可选择保存到本机</p>
                 <nav aria-label="了解平台" className="flex flex-wrap justify-center gap-4 text-slate-300">
                   <Link href="/guide">新手指南</Link>
                   <Link href="/models">模型平台</Link>

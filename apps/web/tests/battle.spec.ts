@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { games, duelIds, MAX_CALLS, type GameID } from "../lib/duel-catalog";
+import { games, duelIds, type GameID } from "../lib/duel-catalog";
 test.describe.configure({ mode: "parallel" });
 
 const keys = ["fake-duel-blue-123", "fake-duel-pink-456"];
@@ -64,7 +64,7 @@ for (const id of duelIds) {
     await start.click();
     await expect(status(page)).toHaveText("实时竞赛中");
     await expect(page.getByText("采用" + games[id].tactics[2])).toBeVisible();
-    await expect(page.locator("time")).not.toHaveText("00:36", { timeout: 3500 });
+    await expect(page.locator("time")).not.toHaveText("00:00", { timeout: 3500 });
     await expect(page.getByText("模型指挥")).toHaveCount(2);
     await expect(page.getByText(/#1 · \d+ ms · \+17 tokens/)).toHaveCount(2);
     expect(calls).toEqual([1, 1]);
@@ -102,7 +102,7 @@ test("对战直连失败不走站内代理，手机布局可用", async ({ page 
   await page.getByRole("button", { name: "开始对战" }).click();
   await expect(status(page)).toContainText("未开赛");
   await expect(page.getByText(/请求失败 · 未就绪/).first()).toBeVisible();
-  await expect(page.locator("time")).toHaveText("00:36");
+  await expect(page.locator("time")).toHaveText("00:00");
   await expect(page.getByText("模型指挥")).toHaveCount(0);
   expect(proxy).toBe(0);
 });
@@ -110,6 +110,7 @@ test("对战直连失败不走站内代理，手机布局可用", async ({ page 
 for (const id of duelIds)
   test("好友房两端各自授权、独立调用并同步结算 · " + id, async ({ browser, baseURL }) => {
     test.skip(process.env.DUEL_RTC !== "1", "需要访问公共 PeerJS 信令服务");
+    test.setTimeout(160000);
     const pages = await Promise.all([browser.newPage({ baseURL }), browser.newPage({ baseURL })]);
     const [host, guest] = pages;
     try {
@@ -139,15 +140,15 @@ for (const id of duelIds)
       await fill(guest, 1, 0);
       await guest.getByText("确认准备").click();
       for (const p of pages) await expect(status(p)).toHaveText("实时竞赛中");
-      for (const p of pages) await expect(p.locator("time")).not.toHaveText("00:36");
-      await expect(status(host)).toHaveText(/^(对局结束|时间到) · /, { timeout: 45000 });
+      for (const p of pages) await expect(p.locator("time")).not.toHaveText("00:00");
+      await expect(status(host)).toHaveText(/^对局结束 · (蓝方|粉方)获胜$/, { timeout: 125000 });
       await expect(status(guest)).toHaveText(await status(host).innerText(), { timeout: 8000 });
       await expect(guest.locator("section").first().locator("div").first()).toHaveText(
         (await host.locator("section").first().locator("div").first().textContent())!,
       );
       for (const [i, p] of pages.entries()) {
         expect(mocks[i].calls[i]).toBeGreaterThan(0);
-        expect(mocks[i].calls[i]).toBeLessThanOrEqual(MAX_CALLS);
+        if (id === "bubble") expect(mocks[i].calls[i]).toBeGreaterThan(6);
         await expect(p.getByText(/比分不再同步|与好友失去同步/)).toHaveCount(0);
         await noStorage(p);
         const wire = await p.evaluate(() => JSON.stringify((window as any).wire));
@@ -184,13 +185,13 @@ test("好友离线时本地续赛并停止后续模型请求", async ({ browser,
     await fill(guest, 1, 0);
     await host.getByText("确认准备").click();
     await guest.getByText("确认准备").click();
-    await expect(host.locator("time")).not.toHaveText("00:36");
+    await expect(host.locator("time")).not.toHaveText("00:00");
     // Drop the transport, not the UI stop button.
     await guest.evaluate(() => (window as any).rtc.close());
     await expect(status(host)).toHaveText(/本地续赛/, { timeout: 10000 });
     const time = await host.locator("time").innerText();
     await expect(host.locator("time")).not.toHaveText(time);
-    await expect(host.locator("time")).toHaveText(/00:2[0-9]/, { timeout: 9000 });
+    await expect(host.locator("time")).toHaveText(/00:0[6-9]/, { timeout: 9000 });
     expect(a.calls).toEqual([1, 0]);
     await host.getByText("结束对局").click();
   } finally {

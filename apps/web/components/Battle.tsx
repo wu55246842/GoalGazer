@@ -5,7 +5,8 @@ import { Bomb, Crosshair, Disc3, ExternalLink, LockKeyhole, Swords, Waypoints } 
 import { games, GameID, initial, Match, Mode, Seat, sides, checkSeats } from "@/lib/duel";
 import sources from "@/lib/duels.json";
 import { ModelFields } from "@/components/ModelFields";
-import { MATCH_MS, MAX_CALLS, PLAN_MS } from "@/lib/duel-catalog";
+import { loadProfile, saveProfile, forgetProfile, type Profile } from "@/lib/duel-profiles";
+import { PLAN_MS } from "@/lib/duel-catalog";
 import { newAccount } from "@/lib/platforms";
 
 const icons = { bubble: Bomb, orbit: Crosshair, hockey: Disc3, trails: Waypoints };
@@ -91,6 +92,94 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
   );
 }
 
+function ProfileControls({
+  slot,
+  seat,
+  side,
+  edit,
+}: {
+  slot: Profile;
+  seat: Seat;
+  side: string;
+  edit: (fields: Partial<Seat>) => void;
+}) {
+  const [state, setState] = useState<"loading" | "saved" | "empty" | "changed" | "busy" | "error">("loading");
+  const latest = useRef({ seat, edit });
+  latest.current = { seat, edit };
+  useEffect(() => {
+    let disposed = false;
+    const original = latest.current.seat;
+    loadProfile(slot)
+      .then((account) => {
+        if (disposed) return;
+        if (!account) return setState("empty");
+        // Never overwrite input already edited while storage was opening.
+        if (latest.current.seat !== original) return setState("changed");
+        latest.current.edit(account);
+        setState("saved");
+      })
+      .catch(() => {
+        if (!disposed) setState("error");
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [slot]);
+  const busy = state === "loading" || state === "busy";
+  async function persist(remove: boolean) {
+    setState("busy");
+    try {
+      if (remove) {
+        await forgetProfile(slot);
+        if (latest.current.seat === seat) edit(defaultSeat);
+        setState("empty");
+      } else {
+        await saveProfile(slot, seat);
+        setState(latest.current.seat === seat ? "saved" : "changed");
+      }
+    } catch {
+      setState("error");
+    }
+  }
+  const exists = state === "changed" || state === "saved" || state === "error";
+  return (
+    <>
+      <ModelFields
+        account={seat}
+        side={side}
+        onChange={(fields) => {
+          edit(fields);
+          if (state === "saved") setState("changed");
+        }}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <button
+          type="button"
+          aria-label={side + "保存到本机"}
+          disabled={busy || state === "saved" || !!checkSeats([seat])}
+          className="rounded-lg border border-sky-400/30 px-3 py-2 text-sky-300 disabled:opacity-60"
+          onClick={() => void persist(false)}
+        >
+          {state === "saved" ? "已保存到本机" : state === "changed" ? "更新本机配置" : "保存到本机"}
+        </button>
+        {exists && (
+          <button
+            type="button"
+            aria-label={side + "清除本机配置"}
+            className="py-2 text-rose-300"
+            onClick={() => void persist(true)}
+          >
+            清除本机配置
+          </button>
+        )}
+      </div>
+      {state === "error" && (
+        <p className="text-xs text-amber-300">本机存储操作失败，请检查浏览器权限。仍可手动填写。</p>
+      )}
+    </>
+  );
+}
+
 function Arena({
   setup,
   onLock,
@@ -114,7 +203,7 @@ function Arena({
   const { phase, board, connected, invite, opponentReady } = view;
   const done = phase === "done",
     active = phase === "ready" || phase === "opening" || phase === "playing";
-  const remaining = Math.ceil((MATCH_MS - view.elapsed) / 1000);
+  const elapsed = Math.floor(view.elapsed / 1000);
   const error = checkSeats(seats);
   const waiting = mode !== "local" && !connected;
   const status = done
@@ -156,7 +245,7 @@ function Arena({
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
-    fetch("/arcade/duel-" + game + ".json?v=rt2-" + source.ref, { signal: load.signal })
+    fetch("/arcade/duel-" + game + ".json?v=rt3-" + source.ref, { signal: load.signal })
       .then((res) => res.json())
       .then((file) => {
         if (file.ref !== source.ref || !file.html) throw new Error();
@@ -190,7 +279,7 @@ function Arena({
           <div className="text-center font-mono text-xs text-slate-400">
             <span className="mr-2 text-xs">{meta.unit}</span>
             <time className="font-mono text-base font-bold tabular-nums text-white">
-              00:{String(remaining).padStart(2, "0")}
+              {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
             </time>
           </div>
           <span className={colors[1] + " text-right"}>{board?.scores[1] ?? "–"}　粉方</span>
@@ -215,8 +304,7 @@ function Arena({
         </div>
         <div className="space-y-2 p-4 text-sm leading-relaxed text-slate-300">
           <p>
-            {meta.goal} {game === "bubble" ? "存活者优先获胜。" : game === "hockey" ? "死球自动重发。" : ""}
-            时间到后比较{meta.unit}，相同则平局。
+            {meta.goal} {game === "hockey" ? "死球自动重发。" : "同时出局自动加赛。"}
           </p>
           <p className="flex flex-wrap gap-3 text-xs text-slate-400">
             <a
@@ -299,23 +387,31 @@ function Arena({
             return (
               <fieldset key={i} className="min-w-0 space-y-2 border-t border-slate-700 pt-2">
                 <legend className={"pr-3 text-sm font-bold " + colors[side]}>{sides[side]}</legend>
-                <ModelFields account={seat} side={sides[side]} onChange={(patch) => edit(i, patch)} />
+                <ProfileControls
+                  slot={mode === "local" ? (i === 0 ? "blue" : "pink") : "online"}
+                  seat={seat}
+                  side={sides[side]}
+                  edit={(patch) => edit(i, patch)}
+                />
               </fieldset>
             );
           })}
         {!active && !done && (
           <>
             <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
-              <h3 className="font-bold text-sky-200 text-sm">实时竞赛 · {MATCH_MS / 1000} 秒</h3>
+              <h3 className="font-bold text-sky-200 text-sm">实时竞赛 · 不限时、不限步数</h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新，
-                失败时沿用该方上次的模型指令。每方最多 {MAX_CALLS} 次请求，含开赛前至多一次重试。
+                失败时沿用该方上次的模型指令。一直玩到分出胜负，可随时手动结束。
               </p>
             </div>
             <p className="text-xs leading-5 text-slate-400">
               <LockKeyhole size={13} className="mr-1 inline text-emerald-300" />
-              密钥仅在本页内存中使用，直连所选平台。{mode === "local" ? "同屏仅适合可信设备。" : ""}
-              已发出的请求可能计费，超时用量可能未回传。
+              仅在私人设备保存，使用同一浏览器配置的人可读取密钥。
+              {mode === "local" ? "蓝粉双方分别保存。" : "好友房只保存自己的配置。"}密钥直连所选平台。
+            </p>
+            <p className="text-xs leading-5 text-amber-300">
+              请求总数不限，长局会持续消耗 Token。首条指令异常最多重试一次，已发出的请求可能计费。
             </p>
             {error && seats.every((s) => s.apiKey.trim()) && (
               <p className="text-xs text-amber-300">{error}</p>
@@ -348,12 +444,10 @@ function Arena({
         )}
         {(phase === "opening" || phase === "playing" || done) && board && (
           <>
-            <div className="h-1 overflow-hidden rounded-full bg-slate-800">
-              <div
-                className="h-full bg-cyan-400 transition-all duration-300"
-                style={{ width: (1 - view.elapsed / MATCH_MS) * 100 + "%" }}
-              />
-            </div>
+            <p className="text-xs text-slate-400">
+              {board.round > 1 ? "同时出局 · 加赛第 " + (board.round - 1) + " 场" : "不限时 · 不限步数"}
+              　·　已进行 {board.turn} 步
+            </p>
             {view.offline && (
               <p className="text-xs leading-5 text-amber-300">
                 与好友失去同步，已停止模型请求。接下来的比分仅限本机。
@@ -387,7 +481,7 @@ function Arena({
                     </span>
                     {mine && (
                       <span className="tabular-nums">
-                        {pilot.calls}/{MAX_CALLS} 次 · 有效 {pilot.accepted} · {pilot.tokens} tokens
+                        {pilot.calls} 次 · 有效 {pilot.accepted} · {pilot.tokens} tokens
                       </span>
                     )}
                   </div>

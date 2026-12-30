@@ -4,21 +4,21 @@ export const games = {
     name: "泡泡竞技场",
     genre: "爆破生存",
     unit: "积分",
-    goal: "炸开箱子、收集道具，让对手困在十字爆炸区。",
+    goal: "炸开箱子、收集道具，最后存活者获胜。僵持时火焰会从边缘向内蔓延。",
   },
   orbit: {
     tactics: ["环绕射击", "持续追瞄", "侧向闪避", "拉开距离"],
     name: "星舰交火",
     genre: ".io 射击",
     unit: "生命",
-    goal: "转向即开火。选择固定航向躲避弹幕，或追瞄敌舰。",
+    goal: "转向即开火。选择固定航向躲避弹幕，或追瞄敌舰。击毁敌舰获胜。加赛轮流先开火，首次先手随机。",
   },
   hockey: {
     tactics: ["守门反击", "主动迎击", "预判拦截", "中线压迫"],
     name: "气垫球",
     genre: "双人体育",
     unit: "进球",
-    goal: "蓝方守左，粉方守右。抓准反弹的时机，先得两分获胜。",
+    goal: "蓝方守左，粉方守右。抓准反弹的时机，先得两分获胜。僵持重发时双方球门同步加宽。",
   },
   trails: {
     tactics: ["争夺空间", "切断路线", "靠左巡航", "靠右巡航"],
@@ -29,8 +29,6 @@ export const games = {
   },
 };
 export type GameID = keyof typeof games;
-export const MATCH_MS = 36000;
 export const PLAN_MS = 6000;
-export const MAX_CALLS = MATCH_MS / PLAN_MS;
 export const STEP_MS: Record<GameID, number> = { bubble: 200, orbit: 250, hockey: 200, trails: 250 };
 export const duelIds = Object.keys(games) as GameID[];

@@ -22,7 +22,8 @@ mount(() => {
     };
   }
   let state = serve(1);
-  let scored = false;
+  let scored = false,
+    rallyFrames = 0;
   let rest = 0,
     anchor = [600, 350],
     serves = 0;
@@ -38,7 +39,11 @@ mount(() => {
       if (x < 625 && Math.hypot(vx, state.puckVy) < 145) return 1;
       if (plan === 0 && step % 14 < 4 && x < 600) return 1;
       if (plan === 1) return x < 670 ? 1 : y < 350 ? 4 : 5;
-      if (plan === 2) return vx < 0 ? 6 : x < 520 ? 1 : 0;
+      if (plan === 2) {
+        // After a deadlock, vary the intercept angle to aim a bank shot.
+        if (serves && vx < 0 && x < 540 && step % 5 < 2) return y < 350 ? 2 : 3;
+        return vx < 0 ? 6 : x < 520 ? 1 : 0;
+      }
       if (plan === 3) return x < 560 ? 1 : y < 350 ? 4 : 5;
       return vx < 0 ? (y < 260 ? 2 : y > 440 ? 3 : 6) : x < 400 ? 1 : 0;
     },
@@ -74,10 +79,14 @@ mount(() => {
         anchor = [state.puckX, state.puckY];
         rest = 0;
       }
-      if (!state.goal && ++rest >= 90) {
+      if (!state.goal && (++rest >= 90 || ++rallyFrames >= 1800)) {
+        rallyFrames = 0;
         rest = 0;
         serves++;
         state = serve(serves % 2 ? -1 : 1);
+        // Vary both angle and speed to break repeated symmetric interceptions.
+        state.goalSize = Math.min(560, 320 + 60 * serves);
+        state.puckVx = Math.sign(state.puckVx) * (760 + ((serves * 173) % 500));
         state.puckVy = 160 + ((serves * 137) % 330);
         if (serves % 3) state.puckVy *= -1;
         trail.length = 0;
@@ -86,6 +95,8 @@ mount(() => {
       if (state.goal) {
         const scorer = Number(state.goal === "left");
         scores[scorer]++;
+        serves = 0;
+        rallyFrames = 0;
         rest = 0;
         state = serve(scorer ? 1 : -1);
         scored = true;
@@ -99,6 +110,8 @@ mount(() => {
           (id, i) =>
             "我守" +
             (i ? "右" : "左") +
+            " 球门" +
+            state.goalSize +
             " 球桌1200x700 球x,y,vx,vy=" +
             [x, y, vx, vy].map(Math.round) +
             " 我方球拍" +
@@ -123,7 +136,7 @@ mount(() => {
         stroke(colors[i], 10, [600, 10], [x, 10], [x, 190]);
         stroke(colors[i], 10, [600, 690], [x, 690], [x, 510]);
         ctx.beginPath();
-        ctx.arc(x, 350, 160, 0, 2 * Math.PI);
+        ctx.arc(x, 350, state.goalSize / 2, 0, 2 * Math.PI);
         ctx.stroke();
         const p = state.paddles[id];
         disc(p.x, p.y, 42, colors[i]);
