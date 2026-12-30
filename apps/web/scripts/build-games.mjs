@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { dirname } from "node:path";
+import { packageDuels } from "./package-duels.mjs";
 import { packageUpstreams } from "./package-upstreams.mjs";
 
 // Upstream has no package.json. Resolve the runtime files as a pinned dependency.
@@ -24,7 +25,8 @@ async function resolveFile(name, digest, source = { repo, ref }) {
   const file = ".game-cache/" + ref + "/" + name;
   await mkdir(dirname(file), { recursive: true });
   const valid = data => createHash("sha256").update(data).digest("hex") === digest;
-  const local = await readFile(file, "utf8").catch(() => null);
+  const binary = name.endsWith(".png");
+  const local = await readFile(file, binary ? null : "utf8").catch(() => null);
   if (local && valid(local)) return local;
   for (const base of [
     "https://raw.githubusercontent.com/" + repo + "/" + ref,
@@ -33,7 +35,7 @@ async function resolveFile(name, digest, source = { repo, ref }) {
     try {
       const response = await fetch(base + "/" + name, { signal: AbortSignal.timeout(20000) });
       if (!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.text();
+      const data = binary ? Buffer.from(await response.arrayBuffer()) : await response.text();
       if (!valid(data)) throw new Error("SHA-256 mismatch");
       await writeFile(file, data);
       return data;
@@ -66,6 +68,7 @@ await writeFile(out + "/barrens-outpost.json", JSON.stringify({
 await writeFile(out + "/barrens-outpost.LICENSE.txt", files.LICENSE);
 
 await packageUpstreams(out, resolveFile);
+await packageDuels(out, resolveFile);
 
 const shell = await readFile("games/shell.html", "utf8");
 for (const id of [

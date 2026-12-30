@@ -1,0 +1,47 @@
+{
+  "bubble": {
+    "repo": "xmhuangzhijun-hue/bubble-arena",
+    "ref": "56de8c646c8087bc844c58f01432aacbbd36bc8d",
+    "files": {
+      "LICENSE": "d2753d7e33d4be70c06acbd220e736aa2cb60b4d033b2fd30863e99daf981bb7",
+      "THIRD_PARTY_NOTICES.md": "786a161b51debad50ae390c8c183c838941c546bfaa6b36456d63f2c30f23225",
+      "dist/phaser.min.js": "e92ddef111ba42e92d316979c732311757093688ea1810591cb7aa2858eba7a7",
+      "dist/PHASER-LICENSE.txt": "c3123cd25de4eccf1fd5a5a0a6fc872299116d1dbbb48b00f2554a4c35220a65",
+      "dist/assets/atlas.png": "b6758c3ce89e895a114f91430b0abb052d9f6a7e44d32296bb1e0da62f4516f4",
+      "dist/assets/gas-trap.svg": "3654823fb33f8c44819a2bdd15bbdc7d2ccb1f1bb190899140f02c21aa1e2a19",
+      "dist/assets/mine-trap.svg": "14d3d54bdc4fc6627f9d470b02b309aa40bf369f751fce30b94df718804634aa",
+      "dist/game.js": "eb16a48bbd40f095d332dd0522f0f92b4506949f5b4df23934c14571c1721f49"
+    }
+  },
+  "orbit": {
+    "repo": "vzhou842/example-.io-game",
+    "ref": "d8ee37fa5a4307cdf1a5e683e2b434fc5b4df9a2",
+    "files": {
+      "LICENSE": "19f1a7aeffed7aef46e540a8ffc418c5ca64848beeada805d4c8d676bb5d3bba",
+      "src/server/game.js": "90176d19df8425dc2e1d0f87d04793f2db4d2c0bd5bfbbaa7d0af4d5e1260549",
+      "src/server/bullet.js": "9c6c1a787c332e98350899849c863b028ca1b492d118d39c9767da7c117458e3",
+      "src/server/object.js": "9a784f0ea268e219789b1146e18fa5873e9a3518736c2c9935548fbbe7357f6e",
+      "src/server/player.js": "d717e6d129c8a01095951e54dfd9aa890f859b2fc8537e84e0693987700d3bdc",
+      "src/server/collisions.js": "51dbb2bc39cbd7faf2e0bfa467706ddf8189244e145fd3f18748b04e35652490",
+      "src/shared/constants.js": "2d7cefdcf965d1303a73e2f841e649c40a6589fcedb8f780e38fd6e861f313cc"
+    }
+  },
+  "hockey": {
+    "repo": "Hartwich/air-hockey",
+    "ref": "4b73ea95367a8320a1526b25712f805a6c1f45bf",
+    "files": {
+      "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "src/server/physics.ts": "8732a63fbc7ada7b0d3660acd1ce048c311d0b98f594093a98a0232bd596893e",
+      "src/protocol.ts": "82d8c1eeaa09e879a8965fa32cb3120de97010ffb5c25944dd9511278d4003ad"
+    }
+  },
+  "trails": {
+    "repo": "Hartwich/light-trails",
+    "ref": "631c878dccc9d2a6c9b7545aebb8ee02aca0200a",
+    "files": {
+      "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "src/server/collision.ts": "deaf8d018ff9e9b328eb1ad98a3d678088630ad3c4ee7826d2dd5833c3dee4df",
+      "src/server/trailGrid.ts": "ef615d849ac857268090d7c602923ff4bdf088c27f537bb700945f322cbd5465"
+    }
+  }
+}

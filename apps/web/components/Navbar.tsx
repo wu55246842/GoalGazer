@@ -95,7 +95,9 @@ export function Navbar() {
           </nav>
         </details>
 
-        {/* OpenRouter Config trigger */}
+        {pathname === "/battle" ? (
+          <Link href="/" className="text-sm font-semibold text-cyan-300">返回大厅</Link>
+        ) : (
         <button
           type="button"
           onClick={() => setIsSettingsOpen(true)}
@@ -122,6 +124,7 @@ export function Navbar() {
             </>
           )}
         </button>
+        )}
       </div>
     </header>
   );

@@ -45,9 +45,9 @@ export default function RootLayout({
             <footer className="border-t border-slate-800/70 bg-[#050811]/80 py-6 mt-12">
               <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
                 <p>
-                  AI Arcade · 纯 LLM 自动游玩平台（OpenRouter BYOK · 仅本地保存 API Key）
+                  AI Arcade · 纯 LLM 自动游玩平台（OpenRouter BYOK · 对战密钥不保存）
                 </p>
-                <p>已收录 {CATEGORIES.length} 大游戏类型 · {GAMES.length} 款游戏</p>
+                <p>已收录 {CATEGORIES.length} 大游戏类型 · {GAMES.length} 款单人游戏 · 4 款双人对战</p>
               </div>
             </footer>
           </div>

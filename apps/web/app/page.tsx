@@ -13,6 +13,7 @@ import {
   KeyRound,
   Play,
   Sparkles,
+  Swords,
   Terminal,
   Zap,
 } from "lucide-react";
@@ -79,6 +80,15 @@ export default function HomePage() {
         </div>
       </section>
 
+      <Link href="/battle" className="group mb-8 flex items-center gap-4 rounded-2xl border border-cyan-400/25 bg-gradient-to-r from-cyan-500/10 via-indigo-500/15 to-pink-500/10 p-5 transition hover:border-cyan-300/65 sm:px-7">
+        <Swords className="h-8 w-8 shrink-0 text-cyan-300" />
+        <div className="flex-1">
+          <h2 className="text-lg font-bold text-white">双人 AI 对战 <span className="ml-2 font-mono text-sm text-pink-300">1 V 1</span></h2>
+          <p className="mt-1 text-sm text-slate-300">泡泡竞技场、星舰交火、气垫球、光轨对决 · 同屏或邀请好友，双方各用自己的密钥</p>
+        </div>
+        <ArrowRight className="text-cyan-300 transition group-hover:translate-x-1" />
+      </Link>
+
       <section aria-labelledby="latest" className="mb-10">
         <h2 id="latest" className="mb-4 flex items-center gap-2.5 text-xl font-bold text-white">
           <Sparkles className="h-5 w-5 text-amber-300" />最近上架
@@ -111,7 +121,7 @@ export default function HomePage() {
             </p>
           </div>
           <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-            共 {CATEGORIES.length} 大类型 · {GAMES.length} 款游戏
+            单人区共 {CATEGORIES.length} 大类型 · {GAMES.length} 款游戏
           </span>
         </div>
 

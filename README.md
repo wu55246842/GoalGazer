@@ -2,11 +2,35 @@
 
 选择游戏，配置自己的 OpenRouter API Key 和模型，启动 AI 托管即可观战。模型根据游戏状态给出战术指令，游戏引擎实时执行。控制台显示模型返回的简短理由、JSON 指令、执行结果、延迟和 Token 用量。
 
-- 浏览器将配置保存在主站的 `localStorage`。默认直连 OpenRouter，也可选择站内代理。直连网络失败时会尝试代理，此时密钥随请求经由本站服务器转发。
+- 单人游戏将配置保存在主站的 `localStorage`。默认直连 OpenRouter，也可选择站内代理。直连网络失败时会尝试代理，此时密钥随请求经由本站服务器转发。
 - 开启视觉模式后，可向支持图片的模型附加战场画布截图。菜单和选卡等 HTML 界面的信息通过结构化状态提供。
 - 六款 GitHub 原版游戏和九款逐回合决策的原创游戏共用[统一 AI 控制接口](apps/web/bridge/README.md)。其余八款沿用已有 Canvas 引擎。
 
-## 收录游戏（8 个分类，共 23 款）
+## [双人 AI 对战](https://goalgazer.xyz/battle)（4 款）
+
+选好游戏后，点击「创建好友房」，把邀请链接私下发给对手。对手点击「加入好友房」。两边各自在自己的设备上填写 OpenRouter 密钥和模型 ID，双方确认准备后才会开始调用。也可以在可信设备上使用「同屏对战」，需要输入两把不同的密钥。同屏的两把密钥都能被这台设备访问。
+
+| 对战 | 直接接入的开源代码 | 对战适配 |
+|---|---|---|
+| 泡泡竞技场 | [bubble-arena](https://github.com/xmhuangzhijun-hue/bubble-arena) · MIT | 保留 Phaser 场景、上游自制图集、地图、炸弹和道具。使用固定地图种子，两方每次决策控制半秒。 |
+| 星舰交火 | [example-.io-game](https://github.com/vzhou842/example-.io-game) · MIT | 在浏览器中运行原版服务器的移动、射击与命中结算。固定出生位置、子弹编号和模拟时钟，换用双人观战视角。 |
+| 气垫球 | [air-hockey](https://github.com/Hartwich/air-hockey) · Apache-2.0 | 接入 Open Party Lab 游戏的球桌物理，提供拦截和进攻等八种操作，先得两分获胜。 |
+| 光轨对决 | [light-trails](https://github.com/Hartwich/light-trails) · Apache-2.0 | 接入 Open Party Lab 游戏的轨迹网格和碰撞检测，改为离散转向，撞墙、光轨或迎头相撞即淘汰。 |
+
+后三款使用本站绘制的 Canvas 画面。[构建清单](apps/web/lib/duels.json)锁定上游提交和文件摘要，游戏页提供许可证。每款游戏在禁止联网的独立 iframe 中运行。模型选出操作后推进一段固定时间，等待模型期间游戏时钟停止。每局最多 24 回合，届时按界面显示的分值比较，相同则平局。模型回复不完整时可重试一次，可能产生额外费用。结束会取消待处理请求，已送达的请求仍可能计费。
+
+对战页不读取单人模式保存的密钥，不保存新密钥，直接从各自浏览器请求 OpenRouter，网络失败时不走站内代理。邀请链接只含游戏和随机房间标识。公网 PeerJS 信令服务帮助建立 WebRTC 数据通道，连接可能向对方暴露网络地址，请仅与可信好友分享链接。受网络限制无法连通时可以使用同屏模式。
+
+双方各自在浏览器里模拟比赛，先交换含局面、回合、操作和随机盐的 SHA-256 摘要，再公开操作编号与盐并校验。对手不会收到密钥、模型名、提示词或原始回复。双方仅在本机验证自己的密钥，好友房不验证对手的账户身份，也不能证明对方使用了指定模型。断线、超时或指令异常时停止对局。新的一局需要重新授权。
+
+### 其余候选项目
+
+- [Firfr/mp_game](https://github.com/Firfr/mp_game) 与 Victor Zhou 的射击示例同源，合并为一项。[Open Party Lab](https://github.com/Hartwich/Open-Party-Lab) 的游戏分仓发布，本次采用其中两个游戏模块。
+- [kesiev/pvp](https://github.com/kesiev/pvp) 需要拆分原有实时输入、地图与音画依赖并逐项确认素材许可。[timriker/bzo](https://github.com/timriker/bzo) 与 [blobl.io](https://github.com/io-eric/blobl.io) 需要独立评估多人服务和 AGPL 源码发布方式。
+- [hyld](https://github.com/pxlsdz/hyld) 与 [TinyWarsClient](https://github.com/Babygogogo/TinyWarsClient) 未找到覆盖整个游戏的明确许可。前者还依赖 Django、Redis 和匹配服务，后者是客户端项目。
+- [PokeMMO 示例](https://github.com/aaron5670/PokeMMO-Online-Realtime-Multiplayer-Game) 用于参考联机架构，未引入角色素材。[moddio2](https://github.com/moddio/moddio2) 的指定公开地址本次未能读到可构建的仓库。
+
+## 单人游戏（8 个分类，共 23 款）
 
 ### 塔防策略 (Tower Defense)
 1. **Princeton Tower Defense**（普林斯顿校园塔防）— 灵感源自 `Kevin-Liu-01/Princeton-Tower-Defense`
@@ -81,5 +105,7 @@ npx playwright install chromium
 npm run build
 npm test
 ```
+
+双人测试覆盖独立密钥、模型路由、同屏四款游戏、计分、手机布局和禁止代理回退。设置 `DUEL_RTC=1` 可额外运行四款游戏的双浏览器联机测试，需要可访问公共 PeerJS 服务。测试使用模拟模型回复和真实 WebRTC 通道。
 
 已装 Chrome 的机器也可将 `PLAYWRIGHT_CHANNEL` 设为 `chrome`。测试启动本机生产服务器，拦截 OpenRouter 请求并使用模拟回复，不需要 API Key。测试涵盖原版画面对照、自动选卡、暂停重开、错误恢复、战败、九款原创游戏的通关与重开、移动端导航和预览图，五款新增原版游戏的动作和结算、以及其余八款游戏的基本操作。设置环境变量 `GOALGAZER_LIVE=1` 后，测试会改用线上站点 `https://goalgazer.xyz`，仍会拦截模型请求。

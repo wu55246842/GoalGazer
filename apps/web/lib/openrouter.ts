@@ -194,6 +194,7 @@ export interface AIDecisionRequest {
   systemPrompt: string;
   statePrompt: string;
   imageDataUrl?: string | null;
+  directOnly?: boolean;
   onUsage?(tokens: number): void;
   signal?: AbortSignal;
 }
@@ -238,7 +239,8 @@ async function callOpenRouterEndpoint(
   payload: Record<string, unknown>,
   apiKey: string,
   useServerProxy: boolean,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  directOnly = false
 ): Promise<Response> {
   const doDirect = async () =>
     fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -265,6 +267,7 @@ async function callOpenRouterEndpoint(
       signal,
     });
 
+  if (directOnly) return doDirect();
   if (useServerProxy) {
     return doProxy();
   }
@@ -311,7 +314,7 @@ export async function requestAIDecision(
       max_tokens: retried ? 2048 : 1024,
       ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
       messages: [{ role: "system", content: systemPrompt }, { role: "user", content }],
-    }, apiKey, config.useServerProxy, signal);
+    }, apiKey, config.useServerProxy, signal, req.directOnly);
     const data: Completion = await res.json().catch(() => ({}));
     signal?.throwIfAborted();
     const choice = data.choices?.[0];
