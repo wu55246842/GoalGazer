@@ -21,6 +21,7 @@ mountUpstream({
     return {
       systemPrompt:
         '你正执当前颜色，对手由下一手的模型独立控制。棋盘从上到下，0为空。选择一列，棋子落到最低空位。横、竖或斜线先连四子获胜。优先立即获胜，其次封堵对方。只输出 JSON {"action":"DROP","column":4,"reasoning":"简短理由"}，列号为1至7的整数。',
+      fallback:{action:"DROP",column:[...columns].sort((a,b)=>Math.abs(a-4)-Math.abs(b-4))[0]},
       state: { side: Game.currentPlayer, board: Game.board, columns },
     };
   },

@@ -16,6 +16,7 @@ type Generation = {
   text: string;
   image?: string | null;
   limit: number;
+  fast?: boolean;
   temperature: number;
   jsonMode: boolean;
   proxy: boolean;
@@ -98,7 +99,11 @@ export async function generate(options: Generation) {
       ],
       abortSignal: signal,
       maxOutputTokens: options.limit,
-      ...(protocol === "responses" ? { providerOptions: { openai: { store: false } } } : {}),
+      ...(protocol === "responses"
+        ? { providerOptions: { openai: { store: false } } }
+        : options.fast && account.provider === "deepseek"
+          ? { providerOptions: { deepseek: { thinking: { type: "disabled" } } } }
+          : {}),
       ...(protocol === "chat" && !["moonshotai", "moonshotai-cn"].includes(account.provider)
         ? { temperature: options.temperature }
         : {}),

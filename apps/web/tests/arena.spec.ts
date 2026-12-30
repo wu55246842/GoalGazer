@@ -86,6 +86,7 @@ test("选卡等待、暂停、无效操作、恢复和旧请求隔离", async ({
   await page.route(endpoint, async route => { held.push(route); });
   await page.setViewportSize({ width: 390, height: 844 });
   await openGame(page);
+  await page.getByLabel("连续托管").uncheck();
   await clickInGame(page, "#start-button");
   await expect(game(page).locator("#hud")).toBeVisible();
   await advance(page);
@@ -138,6 +139,7 @@ test("代理、视觉请求、模型失败后保留原局", async ({ page }) => 
     }
   });
   await openGame(page, { useServerProxy: true, visionEnabled: true, customModel: "custom/mock" });
+  await page.getByLabel("连续托管").uncheck();
   await start(page).click();
   await expect(game(page).locator("#hud")).toBeVisible();
   await advance(page);
@@ -343,6 +345,7 @@ test("选卡回复截断后只重试一次，同一手牌只执行一次并累�
   const requests: Route[] = [];
   await page.route(endpoint, async route => { requests.push(route); });
   await openGame(page);
+  await page.getByLabel("连续托管").uncheck();
   await start(page).click();
   await expect(game(page).locator("#hud")).toBeVisible();
   await advance(page);
@@ -384,4 +387,20 @@ test("选卡回复截断后只重试一次，同一手牌只执行一次并累�
   expect(requests[5].request().postDataJSON().response_format).toBeUndefined();
   await respond(requests[5],0);
   await expect(page.getByText(/第 3 级 · 已装配/)).toBeVisible();
+});
+
+test("连续托管 · 荒原哨站截断和越界选卡均自动接手，原局不中断",async({page})=>{
+ let requests=0;
+ await page.route(endpoint,r=>++requests===1?r.fulfill({json:{choices:[{finish_reason:"length",message:{content:'{"action":"PICK_CARD","cardIndex":2}'}}],usage:{total_tokens:112}}}):respond(r,9));
+ await openGame(page);
+ await start(page).click();
+ await expect(game(page).locator("#hud")).toBeVisible();
+ for(const [i,reason] of ["回复截断","动作无效"].entries()){
+   await advance(page);
+   await expect(page.getByText("本地决策 · "+reason)).toBeVisible();
+   await expect(game(page).locator("#level-value")).toHaveText("LV. 0"+(i+2));
+   await expect(pause(page)).toBeVisible();
+ }
+ expect(requests).toBe(2);
+ await pause(page).click();
 });

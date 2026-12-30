@@ -52,6 +52,11 @@ mountUpstream({
     return {
       systemPrompt:
         '扫雷。board从上到下，行列均从1开始。? 未知，F 标记，数字表示八邻域雷数。首步必须 OPEN。揭开所有安全格就赢。OPEN 仅用于未标记的隐藏格，FLAG 标记或取消标记。只输出 {"action":"OPEN","row":5,"col":5,"reasoning":"简短理由"}。',
+      fallback: (() => {
+        const unknown=all.findIndex(c=>value(c)==="?");
+        const i=unknown>=0?unknown:all.findIndex(c=>value(c)==="F");
+        return {action:unknown>=0?"OPEN":"FLAG",row:1+Math.floor(i/game.cols),col:1+i%game.cols};
+      })(),
       state: {
         bombs: game.number_of_bombs,
         board: Array.from({ length: game.rows }, (_, i) =>

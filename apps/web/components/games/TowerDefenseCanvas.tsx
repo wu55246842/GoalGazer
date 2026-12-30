@@ -578,6 +578,15 @@ ${extraActions.join("\n")}
         }
         return `当前战局 JSON：\n${JSON.stringify(stateObj)}`;
       },
+      localAction:()=>{
+        const s=stateRef.current;
+        const theme=getTDTheme(gameId);
+        const slot=s.slots.filter(x=>!s.towers.some(t=>t.slotId===x.id)).sort((a,b)=>b.coverageScore-a.coverageScore)[0];
+        const tower=theme.towers.find(t=>t.cost<=s.gold);
+        if(slot && tower)return {action:"BUILD_TOWER",slotId:slot.id,towerType:tower.key};
+        const upgrade=s.towers.find(t=>t.level<3 && (theme.towers.find(b=>b.key===t.typeKey)?.cost??Infinity)*0.85*t.level<=s.gold);
+        return upgrade?{action:"UPGRADE_TOWER",towerId:upgrade.id}:{action:"WAIT"};
+      },
       executeAIAction: (rawAction: Record<string, unknown>): ActionExecutionResult => {
         const s = stateRef.current;
         const t = getTDTheme(gameId);

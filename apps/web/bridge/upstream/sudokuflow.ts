@@ -36,6 +36,12 @@ mountUpstream({
     return {
       systemPrompt:
         '完成经典数独。每行、列、3×3宫必须恰好各含1至9。行列均从1起，0为空。candidates 为根据公开盘面推导的 [行,列,候选数组]。优先填写唯一候选或隐藏单数，必要时修改 editable 中已填的错误数字。只输出 {"action":"FILL","edits":[[行,列,数字]],"reasoning":"简短理由"}，每次1至9组，不确定时少填，数字0表示擦除。',
+      fallback:(()=>{
+        const options=state.board.flatMap((v,i)=>v?[]:[{i,values:getCandidates(state.board,i)}])
+          .filter(o=>o.values.length).sort((a,b)=>a.values.length-b.values.length);
+        const i=options[0]?.i??state.board.findIndex((v,i)=>v&&!state.fixed[i]);
+        return {action:"FILL", edits:[[Math.floor(i/9)+1,i%9+1,options[0]?.values[0]??0]]};
+      })(),
       state: {
         board: Array.from({ length: 9 }, (_, i) => state.board.slice(i * 9, i * 9 + 9)),
         candidates: state.board.flatMap((v, i) =>

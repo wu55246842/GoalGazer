@@ -106,11 +106,13 @@ export function mount(create: () => Challenge) {
     },
     decision() {
       if (phase !== "running" || paused || clock - playedAt < 1.25) return null;
+      const choices = current.choices();
       return {
         systemPrompt:
           current.rules +
           "\n仅从 legalMoves 中选一个动作，原样保留其字段与大小写，附加 reasoning 字段写一句简短中文战术理由。只返回一个 JSON 对象。",
-        state: { remainingTurns: current.limit - turn, ...current.state(), legalMoves: current.choices() },
+        fallback: choices[turn % choices.length],
+        state: { remainingTurns: current.limit - turn, ...current.state(), legalMoves: choices },
       };
     },
     execute(input) {

@@ -108,6 +108,7 @@ function Arena({
   const [html, setHtml] = useState("");
   const [copied, setCopied] = useState(false);
   const [seats, setSeats] = useState<Seat[]>(mode === "local" ? [defaultSeat, defaultSeat] : [defaultSeat]);
+  const [fast, setFast] = useState(true);
   const [extended, setExtended] = useState<number[]>([]);
   const [replacements, setReplacements] = useState<Record<number, Seat>>({});
   const match = useRef<Match>();
@@ -381,11 +382,27 @@ function Arena({
           })}
         {!active && !done && (
           <>
+            <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-sky-200">
+                <input
+                  type="checkbox"
+                  className="accent-sky-400"
+                  checked={fast}
+                  onChange={(e) => setFast(e.target.checked)}
+                />
+                连续托管
+              </label>
+              <p className="mt-1 text-xs leading-5 text-slate-300">
+                {fast
+                  ? "每步最多等 5 秒。超时、截断或无效操作由本地策略接手，记录标注「本地」。连续失败会减少请求，密钥或权限错误时本局停用该接口。DeepSeek 直连关闭深度思考。"
+                  : "仅用模型决策。异常回复自动重试一次，仍失败将暂停等待处理。"}
+              </p>
+            </div>
             <p className="text-xs leading-5 text-slate-400">
               <LockKeyhole size={13} className="mr-1 inline text-emerald-300" />
               密钥仅在本页内存中使用，直连所选平台。{mode === "local"
                 ? "同屏仅适合可信设备。"
-                : ""}每局最多 {LIMIT} 回合，异常回复会自动重试一次，重试可能产生额外费用。
+                : ""}每局最多 {LIMIT} 回合。已发出的请求可能计费，超时用量可能未回传。
             </p>
             {error && seats.every((s) => s.apiKey.trim()) && <p className="text-xs text-amber-300">{error}</p>}
             <button
@@ -394,7 +411,7 @@ function Arena({
               onClick={() => {
                 onLock(true);
                 arena.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-                match.current?.start(seats);
+                match.current?.start(seats, fast);
               }}
             >
               {mode === "local" ? "开始对战" : "确认准备"}
@@ -419,6 +436,18 @@ function Arena({
                   {name} · {view.tokens[i]} tokens
                 </span>
               ) : null,
+            )}
+          </div>
+        )}
+        {(active || done) && view.localCounts.some(Boolean) && (
+          <div className="space-y-1 rounded-lg bg-amber-400/10 p-2 text-xs leading-5 text-amber-200">
+            {sides.map(
+              (name, i) =>
+                view.localCounts[i] > 0 && (
+                  <p key={name}>
+                    {name}本地决策 {view.localCounts[i]} 次 · 最近 {view.notices[i]}
+                  </p>
+                ),
             )}
           </div>
         )}

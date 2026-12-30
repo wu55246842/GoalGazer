@@ -107,6 +107,7 @@ test("对战直连失败不走站内代理，手机布局可用", async ({ page 
     () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   );
   await page.screenshot({ path: info.outputPath("mobile.png") });
+  await page.getByLabel("连续托管").uncheck();
   await page.getByRole("button", { name: "开始对战" }).click();
   await expect(status(page)).toContainText("调用失败");
   expect(proxy).toBe(0);
@@ -201,6 +202,7 @@ test("拒绝越界动作，不渲染模型附加文本", async ({ page }) => {
   await page.getByRole("button", { name: /光轨对决/ }).click();
   await fill(page, 0);
   await fill(page, 1);
+  await page.getByLabel("连续托管").uncheck();
   await page.getByRole("button", { name: "开始对战" }).click();
   await expect(status(page)).toContainText("第 1 回合暂停");
   await expect(page.getByText(/未选择有效操作/)).toHaveCount(2);
@@ -245,6 +247,7 @@ test("泡泡竞技场第 3 回合粉方截断，保留蓝方已选的 0 号操�
   await page.goto("/battle");
   await fill(page, 0);
   await fill(page, 1);
+  await page.getByLabel("连续托管").uncheck();
   await page.getByRole("button", { name: "开始对战" }).click();
   await expect(status(page)).toContainText("第 3 回合暂停 · 粉方调用失败", { timeout: 15000 });
   await expect(page.getByText(/回复仍被截断/)).toBeVisible();
@@ -293,6 +296,7 @@ test("粉方密钥失效后可换平台继续，不显示原密钥或错误正�
   await page.getByRole("button", { name: /光轨对决/ }).click();
   await fill(page, 0);
   await fill(page, 1);
+  await page.getByLabel("连续托管").uncheck();
   await page.getByRole("button", { name: "开始对战" }).click();
   await expect(page.getByText(/HTTP 401/)).toBeVisible();
   await expect(page.getByText(/private-detail/)).toHaveCount(0);
@@ -330,6 +334,7 @@ test("好友房保留双方已锁定的操作，恢复时只请求出错端", as
     await fill(host, 0);
     await fill(guest, 1, 0);
     await host.getByText("确认准备").click();
+    await guest.getByLabel("连续托管").uncheck();
     await guest.getByText("确认准备").click();
     await expect(guest.getByText(/HTTP 429/)).toBeVisible();
     await expect(status(host)).toContainText("等待恢复");

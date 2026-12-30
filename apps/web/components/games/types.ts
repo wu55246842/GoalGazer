@@ -16,6 +16,7 @@ export interface GameTelemetry {
 
 export interface ActionExecutionResult {
   ok: boolean;
+  localAction?: Record<string,unknown>;
   summary: string;
 }
 
@@ -24,7 +25,8 @@ export interface GameEngineHandle {
   setRunning?: (running: boolean) => void;
   getSystemPrompt: () => string;
   getStatePrompt: () => string;
-  executeAIAction: (action: Record<string, unknown>) => ActionExecutionResult | Promise<ActionExecutionResult>;
+  localAction?: () => Record<string,unknown>;
+  executeAIAction: (action: Record<string, unknown>, continuous?: boolean) => ActionExecutionResult | Promise<ActionExecutionResult>;
   captureSnapshot: () => string | null;
   reset: () => void;
 }

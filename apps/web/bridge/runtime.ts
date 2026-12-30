@@ -8,6 +8,7 @@ export function installGame(adapter: GameAdapter) {
   let vision = false;
   let sequence = 0;
   let pending: number | null = null;
+  let fallback: Record<string,unknown> | undefined;
   let nextReport = 0;
   const send = (message: GameEvent) => port?.postMessage(message);
 
@@ -22,6 +23,7 @@ export function installGame(adapter: GameAdapter) {
     const prompt = adapter.decision();
     if (!prompt) return;
     pending = ++sequence;
+    fallback=prompt.fallback;
     send({ type: "decision", run, turn: pending, prompt, image: vision ? adapter.snapshot?.() ?? null : null });
   }
 
@@ -45,7 +47,13 @@ export function installGame(adapter: GameAdapter) {
       case "action": {
         if (!running || pending === null || command.turn !== pending) return;
         pending = null;
-        const result = adapter.execute(command.action);
+        // A rejected move leaves the same turn intact. Apply at most one legal action.
+        const useLocal=command.continuous && !command.action.action;
+        let result=useLocal ? {ok:false,summary:"本局没有可用的本地操作"} : adapter.execute(command.action);
+        if(!result.ok && command.continuous && fallback){
+          result={...adapter.execute(fallback),localAction:fallback};
+        }
+        fallback=undefined;
         send({ type: "result", turn: command.turn, result });
         if (!result.ok) {
           running = false;

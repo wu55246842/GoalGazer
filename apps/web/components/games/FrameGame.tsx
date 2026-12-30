@@ -72,7 +72,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
     getSystemPrompt: () => turn.current!.prompt.systemPrompt,
     getStatePrompt: () => JSON.stringify(turn.current!.prompt.state),
     captureSnapshot: () => turn.current?.image ?? null,
-    executeAIAction(action) {
+    executeAIAction(action,continuous) {
       const request = turn.current;
       if (!request || receipt.current) throw new Error("当前没有待执行的决策");
       turn.current = null;
@@ -86,7 +86,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
           resolve: result => { clearTimeout(timeout); resolve(result); },
           reject: error => { clearTimeout(timeout); reject(error); },
         };
-        send({ type: "action", turn: request.turn, action });
+        send({ type: "action", turn: request.turn, action, continuous });
       });
     },
   }), []);

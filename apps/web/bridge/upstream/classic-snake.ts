@@ -44,6 +44,16 @@ const control = mountUpstream({
     return {
       systemPrompt:
         '贪吃蛇。左上为(0,0)，x向右0到19，y向下0到29。snake首项是头，撞边或身体会输，不能反向。选方向并走1至12步直线，碰到食物会提前停止。尽快吃食并避免碰撞。只输出 {"action":"STEER","direction":"right","steps":3,"reasoning":"简短理由"}。',
+      fallback:(()=>{
+        const candidates=[...keys].filter(([,code])=>Math.abs(keys.get(snakeDirection)!-code)!==2)
+          .map(([direction,code])=>{
+            const x=snake[0].x+Number(code===39)-Number(code===37);
+            const y=snake[0].y+Number(code===40)-Number(code===38);
+            const blocked=x<0||x>=20||y<0||y>=30||snake.some(p=>p.x===x&&p.y===y);
+            return {direction,score:(blocked?100:0)+Math.abs(x-snakeFood.x)+Math.abs(y-snakeFood.y)};
+          });
+        return {action:"STEER",direction:candidates.sort((a,b)=>a.score-b.score)[0].direction,steps:1};
+      })(),
       state: {
         snake,
         food: snakeFood,

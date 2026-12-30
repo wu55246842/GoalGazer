@@ -5,6 +5,7 @@ export const PROTOCOL = "goalgazer/1";
 export interface Decision {
   systemPrompt: string;
   state: Record<string, unknown>;
+  fallback?: Record<string, unknown>;
 }
 
 // An adapter exposes only playable actions and player-visible state.
@@ -23,7 +24,7 @@ export type Command =
   | { type: "start"; run: number }
   | { type: "pause" | "reset" }
   | { type: "vision"; enabled: boolean }
-  | { type: "action"; turn: number; action: Record<string, unknown> };
+  | { type: "action"; continuous?: boolean; turn: number; action: Record<string, unknown> };
 
 export type GameEvent =
   | { type: "ready" }

@@ -448,6 +448,7 @@ ${wText}
 
         return `当前 3D 雷达态势 JSON：\n${JSON.stringify(payload)}`;
       },
+      localAction:()=>({action:"ENGAGE_TARGET"}),
       executeAIAction: (rawAction: Record<string, unknown>): ActionExecutionResult => {
         const s = stateRef.current;
         const t = getFpsTheme(gameId);

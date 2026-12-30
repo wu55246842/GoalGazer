@@ -260,6 +260,7 @@ ${wDesc}
         }
         return `当前俯视角战场 JSON：\n${JSON.stringify(stateObj)}`;
       },
+      localAction:()=>stateRef.current.pendingUpgrades.length?{action:"PICK_UPGRADE",upgradeIndex:0}:{action:"KITE_AND_SHOOT"},
       executeAIAction: (rawAction: Record<string, unknown>): ActionExecutionResult => {
         const s = stateRef.current;
         const actionType = String(rawAction.action || "KITE_AND_SHOOT").toUpperCase();

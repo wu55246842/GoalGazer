@@ -130,6 +130,7 @@ test("非法跃迁会暂停，继续后燃料耗尽正常结算", async ({ page 
     });
   });
   await page.goto("/play/star-route");
+  await page.getByLabel("连续托管").uncheck();
   await start(page).click();
   await expect(page.getByText(/动作不在可选列表/).first()).toBeVisible();
   await expect(frame(page).locator("section")).toContainText("12/12");

@@ -31,6 +31,7 @@ const control = mountUpstream({
     return {
       systemPrompt:
         '打砖块。坐标从左下角向右、向上增加。ball为球的左下角，[dx,dy]为每帧位移。球的x在0至530之间反弹，接球时球的x要严格落在挡板左端x与x+100之间，球下降到y=28时接触。预测落点，选挡板左端的目标x，范围10至450，步长20。只输出 {"action":"PADDLE","x":230,"reasoning":"简短理由"}。',
+      fallback:{action:"PADDLE",x: Math.max(10, Math.min(450,Math.round(currentBallPossition[0]-40)))},
       state: {
         ball: currentBallPossition,
         velocity: [xDirection, yDirection],

@@ -1,4 +1,6 @@
 import { accountIssue, type Account } from "./platforms";
+import { localMove } from "./duel-moves";
+import { Recovery, duelWait } from "./continuous";
 import { ModelError } from "./generate";
 import { DecisionError, DEFAULT_CONFIG, requestAIDecision } from "./ai";
 import type { DataConnection } from "peerjs";
@@ -29,6 +31,8 @@ export type Report = {
   message: string;
   tokens: number[];
   log: string[][];
+  localCounts: number[];
+  notices: string[];
 };
 export const initial: Report = {
   phase: "loading",
@@ -40,6 +44,8 @@ export const initial: Report = {
   message: "",
   tokens: [0, 0],
   log: [],
+  localCounts: [0, 0],
+  notices: ["", ""],
 };
 
 export function checkSeats(seats: Seat[]) {
@@ -56,7 +62,7 @@ type Wire =
   | { type: "ready" | "stop" }
   | { type: "hold"; turn: number }
   | { type: "lock"; turn: number; hash: string }
-  | { type: "show"; turn: number; move: number; salt: string };
+  | { type: "show"; turn: number; move: number; salt: string; local?: boolean };
 
 function describeFailure(error: unknown) {
   if (error instanceof DecisionError) return error.message;
@@ -100,6 +106,9 @@ async function digest(game: GameID, board: Board, side: number, move: number, sa
 
 export class Match {
   private view = initial;
+  private fast = true;
+  private recovery = [new Recovery(), new Recovery()];
+  private localReasons = ["", ""];
   private port?: MessagePort;
   private channel?: DataConnection;
   private abort = new AbortController();
@@ -219,7 +228,7 @@ export class Match {
     }
   }
 
-  start(seats: Seat[]) {
+  start(seats: Seat[], fast = true) {
     if (
       this.view.phase !== "idle" ||
       checkSeats(seats) ||
@@ -227,6 +236,7 @@ export class Match {
       (this.mode !== "local" && !this.view.connected)
     )
       return;
+    this.fast = fast;
     this.seats = seats;
     this.update({ phase: "ready" });
     this.send({ type: "ready" });
@@ -285,6 +295,7 @@ export class Match {
       this.verifying = true;
       if (this.lock !== (await digest(this.game, board, 1 - this.me, packet.move, packet.salt)))
         return invalid();
+      if (packet.local === true) this.localReasons[1 - this.me] = "对方本地决策";
       this.moves[1 - this.me] = packet.move;
       this.step(board);
     } else invalid();
@@ -293,30 +304,59 @@ export class Match {
   private reveal(board: Board) {
     if (!this.lock || !this.salt || this.shown) return;
     this.shown = true;
-    this.send({ type: "show", turn: board.turn, move: this.moves[this.me], salt: this.salt });
+    this.send({
+      type: "show",
+      turn: board.turn,
+      move: this.moves[this.me],
+      salt: this.salt,
+      local: !!this.localReasons[this.me],
+    });
   }
 
   private async decide(board: Board, index: number, seat: Seat, extendedRetry: boolean) {
     const options = board.options[index];
     const choices = Object.entries(options).map(([id, label]) => [Number(id), label] as const);
-    const timeout = AbortSignal.timeout(60000);
+    const fallback = (reason: string) => {
+      this.moves[index] = localMove(this.game, board, index);
+      this.localReasons[index] = reason;
+      return null;
+    };
+    const recovery = this.recovery[index];
+    if (this.fast) {
+      if (choices.length === 1) return fallback("唯一可选动作");
+      const skip = recovery.next();
+      if (skip) return fallback(skip);
+    }
+    const timeout = AbortSignal.timeout(this.fast ? duelWait : 60000);
     const signal = AbortSignal.any([this.abort.signal, timeout]);
     try {
       const { action } = await requestAIDecision({
         directOnly: true,
         config: { ...DEFAULT_CONFIG, ...seat },
         extendedRetry,
+        fast: this.fast,
         duelMoves: choices.map(([id]) => id),
         signal,
-        systemPrompt: "你在进行双人竞技。根据局面选择一个合法操作。" + board.rules,
-        statePrompt: JSON.stringify({
-          我方索引: index,
-          顺序: sides,
-          剩余回合: LIMIT - board.turn,
-          得分或生命: board.scores,
-          局面: board.board,
-          可选操作: choices,
-        }),
+        systemPrompt: this.fast ? board.rules : "你在进行双人竞技。根据局面选择一个合法操作。" + board.rules,
+        statePrompt: this.fast
+          ? "我方=" +
+            index +
+            "(0蓝1粉) 剩" +
+            (LIMIT - board.turn) +
+            "步 分值=" +
+            board.scores.join(",") +
+            "\n" +
+            JSON.stringify(board.board) +
+            "\n可选:" +
+            choices.map(([id, label]) => id + label).join(" ")
+          : JSON.stringify({
+              我方索引: index,
+              顺序: sides,
+              剩余回合: LIMIT - board.turn,
+              得分或生命: board.scores,
+              局面: board.board,
+              可选操作: choices,
+            }),
         onUsage: (used) => {
           if (!signal.aborted && Number.isFinite(used)) {
             const tokens = [...this.view.tokens];
@@ -328,9 +368,19 @@ export class Match {
       signal.throwIfAborted();
       if (action.action !== "PLAY" || !legal(board, index, action.move))
         throw new DecisionError("未选择有效操作。");
+      recovery.success();
       this.moves[index] = action.move;
       return null;
     } catch (error) {
+      if (this.abort.signal.aborted) return null;
+      if (this.fast)
+        return fallback(
+          recovery.fail(
+            error,
+            timeout.aborted,
+            error instanceof DecisionError && error.truncated ? "回复截断" : "无效动作",
+          ),
+        );
       return {
         side: index,
         truncated: error instanceof DecisionError && error.truncated,
@@ -343,6 +393,7 @@ export class Match {
 
   private play() {
     this.moves = [];
+    this.localReasons = ["", ""];
     this.lock = this.salt = "";
     this.shown = this.verifying = this.holdSent = false;
     this.update({ peerPaused: false });
@@ -405,8 +456,15 @@ export class Match {
     if (this.abort.signal.aborted) return;
     this.advancing = true;
     this.deadline(60000, "游戏画面更新超时，已结束对局");
-    const log = [this.moves.map((m, i) => board.options[i][m]), ...this.view.log];
-    this.update({ log });
+    const log = [
+      this.moves.map((m, i) => board.options[i][m] + (this.localReasons[i] ? " · 本地" : "")),
+      ...this.view.log,
+    ];
+    const localCounts = this.view.localCounts.map((n, i) => n + Number(!!this.localReasons[i]));
+    const notices = this.view.notices.map((msg, i) =>
+      this.localReasons[i] ? "#" + (board.turn + 1) + " " + this.localReasons[i] : msg,
+    );
+    this.update({ log, localCounts, notices });
     this.port!.postMessage({ turn: board.turn, moves: this.moves });
   }
 

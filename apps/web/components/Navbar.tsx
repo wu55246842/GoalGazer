@@ -58,7 +58,7 @@ export function Navbar() {
               </span>
             </div>
             <p className="hidden sm:block text-[11px] text-slate-400 leading-none mt-0.5">
-              纯 LLM 驱动全自动玩游戏竞技场
+              大模型自动游玩与双人对战
             </p>
           </div>
         </Link>

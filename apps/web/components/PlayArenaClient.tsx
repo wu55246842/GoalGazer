@@ -4,10 +4,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GameDefinition, getCategoryBySlug } from "@/lib/catalog";
 import {
+  DecisionError,
   STRATEGY_LABELS,
   StrategyPreset,
   requestAIDecision,
 } from "@/lib/ai";
+import { Recovery } from "@/lib/continuous";
 import { presets, accountIssue } from "@/lib/platforms";
 import { useAI } from "@/components/AIProvider";
 import { GameEngineHandle, GameTelemetry } from "@/components/games/types";
@@ -61,6 +63,8 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
 
   const turnBased = game.engine === "turn-based";
   const embedded = turnBased || game.engine === "original";
+  const [fast,setFast]=useState(true);
+  const recovery=useRef(new Recovery());
   const [ready, setReady] = useState(!embedded);
   const engineRef = useRef<GameEngineHandle | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -140,9 +144,10 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
 
     const controller = new AbortController();
     abortRef.current = controller;
-    const timeout = setTimeout(() => {
-      if (abortRef.current === controller) handleError("决策超时，已暂停托管。请检查模型后继续。");
-    }, 60000);
+    const timeout = AbortSignal.timeout(fast ? 8000 : 60000);
+    const signal = AbortSignal.any([controller.signal,timeout]);
+    const start=performance.now();
+    let used=0;
 
     try {
       const systemPrompt = engine.getSystemPrompt();
@@ -151,31 +156,52 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
         ? engine.captureSnapshot()
         : null;
 
-      const res = await requestAIDecision({
-        config: currentConfig,
-        systemPrompt,
-        statePrompt,
-        imageDataUrl: snapshot,
-        signal: controller.signal,
-        onUsage: tokens => {
-          if (!controller.signal.aborted) setTotalTokens(prev => prev + tokens);
-        },
-      });
-
-      if (controller.signal.aborted || engineRef.current !== engine) return false;
-      const exec = await engine.executeAIAction(res.action);
-      if (controller.signal.aborted) return false;
-      const actionName = String(res.action.action ?? "ACTION").toUpperCase();
-      const reasoning = String(
-        res.action.reasoning ?? exec.summary ?? "执行战术操作"
-      );
+      let localReason=fast?recovery.current.next():"";
+      let res:Awaited<ReturnType<typeof requestAIDecision>>|undefined;
+      if(!localReason){
+        try {
+          res = await requestAIDecision({
+            config: currentConfig, systemPrompt,statePrompt,fast,
+            imageDataUrl:snapshot,signal,
+            onUsage:tokens=>{
+              if(!controller.signal.aborted){
+                used+=tokens;
+                setTotalTokens(prev=>prev+tokens);
+              }
+            }
+          });
+          signal.throwIfAborted();
+        } catch(error) {
+          if(controller.signal.aborted)return false;
+          if(!fast)throw timeout.aborted?new Error("决策超时，已暂停托管。请检查模型后继续。"):error;
+          localReason=recovery.current.fail(error,timeout.aborted,error instanceof DecisionError && error.truncated?"回复截断":"无效回复");
+        }
+      }
+      if(controller.signal.aborted || engineRef.current!==engine)return false;
+      const latencyMs=Math.round(performance.now()-start);
+      // Frame games choose from the current turn inside the sandbox. Canvas games keep moving.
+      let action:Record<string,unknown>=res?.action??(engine.setRunning?{}:engine.localAction?.()??{action:"WAIT"});
+      let exec=await engine.executeAIAction(action,fast);
+      if(controller.signal.aborted)return false;
+      if(fast && !exec.ok && engine.localAction && !localReason){
+        action=engine.localAction();
+        exec=await engine.executeAIAction(action);
+        localReason=recovery.current.fail(null,false,"动作无效");
+      }
+      if(exec.localAction){
+        action=exec.localAction;
+        if(!localReason)localReason=recovery.current.fail(null,false,"动作无效");
+      }
+      if(!localReason)recovery.current.success();
+      const actionName=String(action.action??"ACTION").toUpperCase();
+      const reasoning=localReason?"本地决策 · "+localReason:String(action.reasoning??exec.summary);
 
       const nowStr = new Date().toLocaleTimeString("zh-CN", {
         hour12: false,
       });
 
       setDecisionCount(prev => prev + 1);
-      setTotalLatency(prev => prev + res.latencyMs);
+      setTotalLatency(prev => prev + latencyMs);
 
       setLogs((prev) => [
         {
@@ -183,12 +209,12 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           time: nowStr,
           actionName,
           reasoning,
-          resultText: (res.retried ? "已自动重试一次 · " : "") + exec.summary,
+          resultText: (res?.retried ? "已自动重试一次 · " : "") + exec.summary,
           ok: exec.ok,
-          latencyMs: res.latencyMs,
-          tokens: res.totalTokens,
-          model: res.model,
-          rawJson: JSON.stringify(res.action),
+          latencyMs,
+          tokens: used,
+          model: localReason?"本地策略":res!.model,
+          rawJson: JSON.stringify(action),
         },
         ...prev.slice(0, 39),
       ]);
@@ -204,14 +230,13 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
       }
       return false;
     } finally {
-      clearTimeout(timeout);
       if (abortRef.current === controller) {
         abortRef.current = null;
         isThinkingRef.current = false;
         setIsThinking(false);
       }
     }
-  }, [handleError, stopAI]);
+  }, [handleError, stopAI,fast]);
 
   const scheduleNextLoop = useCallback(() => {
     if (!isRunningRef.current) return;
@@ -244,6 +269,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
       clearStats();
     }
     setErrorMsg(null);
+    recovery.current.success();
     isRunningRef.current = true;
     setIsRunning(true);
 
@@ -570,6 +596,10 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               </button>
             </div>
 
+            <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-300">
+              <input className="mt-1 accent-sky-400" type="checkbox" aria-label="连续托管" disabled={isRunning} checked={fast} onChange={e=>setFast(e.target.checked)} />
+              <span>连续托管 · {fast?"模型超时（8 秒）或出错时由本地策略接手。连续失败会减少调用，暂停后可重新配置。DeepSeek 预设关闭深度思考。":"仅用模型，调用失败时暂停。"}</span>
+            </label>
             {/* Quick Inline Model & Strategy Selectors */}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div>
@@ -701,7 +731,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
 
                   <details className="pt-1">
                     <summary className="cursor-pointer text-[10px] text-slate-500 hover:text-slate-300 select-none">
-                      查看 LLM 原始 JSON 指令
+                      {entry.model==="本地策略"?"查看本地 JSON 指令":"查看 LLM 原始 JSON 指令"}
                     </summary>
                     <pre className="mt-1.5 overflow-x-auto rounded-lg bg-slate-950 p-2 font-mono text-[10px] text-slate-400">
                       {entry.rawJson}

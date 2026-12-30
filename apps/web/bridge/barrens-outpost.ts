@@ -73,6 +73,7 @@ const control = installGame({
     const t = game.tower;
     return {
       systemPrompt,
+      fallback: {action:"PICK_CARD",cardIndex:0},
       state: {
         wave: game.wave, kills: game.kills, seconds: Math.floor(game.totalTime),
         tower: {
