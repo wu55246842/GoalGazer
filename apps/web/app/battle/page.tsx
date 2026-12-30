@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Bomb, Crosshair, Disc3, ExternalLink, LockKeyhole, Swords, Waypoints } from "lucide-react";
 import { games, GameID, initial, Match, Mode, Seat, sides, LIMIT, checkSeats } from "@/lib/duel";
 import sources from "@/lib/duels.json";
-import { OPENROUTER_MODELS } from "@/lib/openrouter";
+import { ModelFields } from "@/components/ModelFields";
+import { newAccount } from "@/lib/platforms";
 
 const icons = { bubble: Bomb, orbit: Crosshair, hockey: Disc3, trails: Waypoints };
 const colors = ["text-cyan-300", "text-pink-400"];
@@ -14,7 +15,7 @@ const primary =
   "w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 p-3 font-bold text-white hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed";
 const field =
   "mt-1 w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono text-sm text-white focus:border-sky-400";
-const defaultSeat = { apiKey: "", model: "openrouter/free" };
+const defaultSeat = newAccount("openrouter");
 
 type Setup = { game: GameID; mode: Mode; room: string; connectedByUser: boolean };
 
@@ -46,7 +47,7 @@ export default function Battle() {
           <Swords className="text-cyan-300" />
           双人 AI 对战
         </h1>
-        <p className="text-sm text-slate-400">1 V 1　·　双方各用自己的 OpenRouter 密钥</p>
+        <p className="text-sm text-slate-400">1 V 1　·　双方独立选择平台、模型和密钥</p>
       </header>
       <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
         {(Object.keys(games) as GameID[]).map((id) => {
@@ -269,43 +270,15 @@ function Arena({
             return (
               <fieldset key={i} className="min-w-0 space-y-2 border-t border-slate-700 pt-2">
                 <legend className={"pr-3 text-sm font-bold " + colors[side]}>{sides[side]}</legend>
-                <label className="block text-xs text-slate-400">
-                  {sides[side]} OpenRouter API Key
-                  <input
-                    type="password"
-                    autoComplete="off"
-                    className={field}
-                    placeholder="sk-or-…"
-                    value={seat.apiKey}
-                    onChange={(e) => edit(i, { apiKey: e.target.value })}
-                  />
-                </label>
-                <label className="block text-xs text-slate-400">
-                  {sides[side]}模型 ID · 可输入或清空后选择
-                  <input
-                    list="models"
-                    autoComplete="off"
-                    spellCheck={false}
-                    className={field}
-                    value={seat.model}
-                    onChange={(e) => edit(i, { model: e.target.value })}
-                  />
-                </label>
+                <ModelFields account={seat} side={sides[side]} onChange={(patch) => edit(i, patch)} />
               </fieldset>
             );
           })}
-        <datalist id="models">
-          {OPENROUTER_MODELS.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </datalist>
         {!active && !done && (
           <>
             <p className="text-xs leading-5 text-slate-400">
               <LockKeyhole size={13} className="mr-1 inline text-emerald-300" />
-              密钥仅在本页内存中使用，直连 OpenRouter。{mode === "local"
+              密钥仅在本页内存中使用，直连所选平台。{mode === "local"
                 ? "同屏仅适合可信设备。"
                 : ""}每人最多 {LIMIT} 次决策，异常回复可能重试并产生额外费用。
             </p>

@@ -49,7 +49,7 @@ async function mock(page: Page, game: GameID, expected: number[] = [0, 1]) {
 
 async function fill(page: Page, index: number, field = index) {
   await keyFields(page).nth(field).fill(keys[index]);
-  await page.locator("input[list=models]").nth(field).fill(models[index]);
+  await page.locator('input[id$="-model"]').nth(field).fill(models[index]);
 }
 
 async function noStorage(page: Page) {

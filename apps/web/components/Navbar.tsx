@@ -3,14 +3,14 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useOpenRouter } from "@/components/OpenRouterProvider";
+import { useAI } from "@/components/AIProvider";
 import { Bot, KeyRound, LayoutGrid, Settings2 } from "lucide-react";
 import { CATEGORIES } from "@/lib/catalog";
 import { categoryIcons } from "./category-icons";
 
 export function Navbar() {
   const pathname = usePathname();
-  const { hasApiKey, activeModel, setIsSettingsOpen } = useOpenRouter();
+  const { hasApiKey, activeModel, setIsSettingsOpen } = useAI();
 
   const menu = React.useRef<HTMLDetailsElement>(null);
   React.useEffect(() => {
@@ -119,7 +119,7 @@ export function Navbar() {
             <>
               <KeyRound className="h-3.5 w-3.5 text-amber-300" />
               <span>
-                配置 <span className="hidden sm:inline">OpenRouter </span>Key
+                配置模型
               </span>
             </>
           )}

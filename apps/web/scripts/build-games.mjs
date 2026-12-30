@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { dirname } from "node:path";
+import { packageModels } from "./package-models.mjs";
 import { packageDuels } from "./package-duels.mjs";
 import { packageUpstreams } from "./package-upstreams.mjs";
 
@@ -69,6 +70,7 @@ await writeFile(out + "/barrens-outpost.LICENSE.txt", files.LICENSE);
 
 await packageUpstreams(out, resolveFile);
 await packageDuels(out, resolveFile);
+await packageModels(out);
 
 const shell = await readFile("games/shell.html", "utf8");
 for (const id of [

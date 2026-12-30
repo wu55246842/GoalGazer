@@ -5,7 +5,8 @@ import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
 import Image from "next/image";
 import { CATEGORIES, GAMES, getGamesByCategory } from "@/lib/catalog";
-import { useOpenRouter } from "@/components/OpenRouterProvider";
+import { presets } from "@/lib/platforms";
+import { useAI } from "@/components/AIProvider";
 import {
   ArrowRight,
   Bot,
@@ -19,7 +20,7 @@ import {
 } from "lucide-react";
 
 export default function HomePage() {
-  const { hasApiKey, activeModel, setIsSettingsOpen } = useOpenRouter();
+  const { config, hasApiKey, activeModel, setIsSettingsOpen } = useAI();
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
@@ -27,7 +28,7 @@ export default function HomePage() {
       <section className="text-center max-w-3xl mx-auto mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold text-sky-300 mb-5">
           <Sparkles className="h-3.5 w-3.5" />
-          <span>OpenRouter LLM 驱动 · 100% AI 自动游玩</span>
+          <span>多平台大模型驱动 · 100% AI 自动游玩</span>
         </div>
 
         <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]">
@@ -38,18 +39,17 @@ export default function HomePage() {
         </h1>
 
         <p className="mt-5 text-sm sm:text-base text-slate-400 leading-relaxed">
-          无需手动键鼠操作。挑选你感兴趣的游戏类型与具体作品，填入你的{" "}
-          <span className="text-sky-300 font-medium">OpenRouter API Key</span>{" "}
-          并选择模型，观看 AI 分析战局、下达指令，由游戏引擎实时执行。
+          无需手动键鼠操作。选择游戏、模型平台和模型，再填入对应的{" "}
+          <span className="text-sky-300 font-medium">API Key</span>，观看 AI 分析战局、下达指令，由游戏引擎实时执行。
         </p>
 
-        {/* Quick OpenRouter Status Bar */}
+        {/* Quick AI Status Bar */}
         <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-3 backdrop-blur">
           {hasApiKey ? (
             <>
               <span className="inline-flex min-w-0 flex-wrap justify-center items-center gap-2 text-xs text-emerald-300 font-medium">
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                OpenRouter 已就绪
+                {presets[config.provider].name} 已配置
                 <code className="max-w-full break-all rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">
                   {activeModel}
                 </code>
@@ -66,7 +66,7 @@ export default function HomePage() {
             <>
               <span className="inline-flex items-center gap-2 text-xs text-amber-200">
                 <KeyRound className="h-4 w-4 text-amber-400" />
-                尚未配置 OpenRouter API Key（进入游戏前或游戏内均可配置）
+                尚未配置 API Key（进入游戏前或游戏内均可配置）
               </span>
               <button
                 type="button"
@@ -240,7 +240,7 @@ export default function HomePage() {
       <section className="rounded-3xl border border-slate-800/80 bg-[#0b1122]/90 p-6 sm:p-8">
         <h2 className="font-display text-lg font-bold text-white mb-5 flex items-center gap-2">
           <Bot className="h-5 w-5 text-purple-400" />
-          OpenRouter AI 自动游玩流程
+          AI 自动游玩流程
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
@@ -248,10 +248,10 @@ export default function HomePage() {
               <KeyRound className="h-4 w-4" />
             </div>
             <h3 className="text-sm font-bold text-white mb-1">
-              1. 填入 OpenRouter Key
+              1. 配置平台、模型和密钥
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              支持 Gemini 3.8 Flash、DeepSeek V4.1 Flash、GPT-6 Luna、Claude Haiku 5.5、Qwen4 及 OpenRouter 全部实时模型，密钥仅存在本地浏览器。
+              可选 OpenAI、Claude、Gemini、DeepSeek、通义千问、OpenRouter 等平台，也可以填写自己的兼容接口地址。
             </p>
           </div>
 

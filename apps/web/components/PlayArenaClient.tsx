@@ -4,12 +4,12 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GameDefinition, getCategoryBySlug } from "@/lib/catalog";
 import {
-  OPENROUTER_MODELS,
   STRATEGY_LABELS,
   StrategyPreset,
   requestAIDecision,
-} from "@/lib/openrouter";
-import { useOpenRouter } from "@/components/OpenRouterProvider";
+} from "@/lib/ai";
+import { presets, accountIssue } from "@/lib/platforms";
+import { useAI } from "@/components/AIProvider";
 import { GameEngineHandle, GameTelemetry } from "@/components/games/types";
 import { FrameGame } from "@/components/games/FrameGame";
 import { TowerDefenseCanvas } from "@/components/games/TowerDefenseCanvas";
@@ -57,7 +57,7 @@ interface DecisionLogEntry {
 export function PlayArenaClient({ game }: { game: GameDefinition }) {
   const category = getCategoryBySlug(game.category);
   const { config, updateConfig, activeModel, hasApiKey, setIsSettingsOpen } =
-    useOpenRouter();
+    useAI();
 
   const turnBased = game.engine === "turn-based";
   const embedded = turnBased || game.engine === "original";
@@ -73,7 +73,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
   const [isRunning, setIsRunning] = useState(false);
   const [isThinking, setIsThinking] = useState(false);
   const [speed, setSpeed] = useState<1 | 2 | 4>(1);
-  const [inlineKey, setInlineKey] = useState("");
+
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [logs, setLogs] = useState<DecisionLogEntry[]>([]);
   const [totalTokens, setTotalTokens] = useState(0);
@@ -90,7 +90,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
     resourceLabel: game.category === "tower-defense" ? "金币" : "弹药",
     resourceValue: 0,
     kills: 0,
-    activeDirective: "点击「启动 AI 自动游玩」由 OpenRouter 大模型全自动接管",
+    activeDirective: "点击「启动 AI 自动游玩」由所选模型全自动接管",
   });
 
   const telemetryRef = useRef(telemetry);
@@ -128,8 +128,8 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
     if (!engine) return false;
 
     const currentConfig = configRef.current;
-    if (!currentConfig.apiKey.trim()) {
-      setErrorMsg("请先填入你的 OpenRouter API Key 后再启动 AI 自动游玩。");
+    if (accountIssue(currentConfig)) {
+      setErrorMsg("请先选择模型平台并填写 API Key。");
       stopAI();
       return false;
     }
@@ -235,8 +235,8 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
 
   const handleStart = async () => {
     if (!ready || isRunningRef.current || isThinkingRef.current) return;
-    if (!config.apiKey.trim()) {
-      setErrorMsg("请先在下方输入你的 OpenRouter API Key（或点击右上角配置）。");
+    if (accountIssue(config)) {
+      setErrorMsg("请先在下方输入模型配置，选择平台并填写 API Key。");
       return;
     }
     if (telemetry.status === "gameover" || telemetry.status === "victory") {
@@ -269,13 +269,6 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
       stopAI();
     };
   }, [stopAI]);
-
-  const handleSaveInlineKey = () => {
-    if (!inlineKey.trim()) return;
-    updateConfig({ apiKey: inlineKey.trim() });
-    setInlineKey("");
-    setErrorMsg(null);
-  };
 
   return (
     <div className={`mx-auto px-4 sm:px-6 lg:px-8 py-6 ${embedded ? "max-w-[1680px]" : "max-w-[1440px]"}`}>
@@ -332,7 +325,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           >
             <Settings2 className="h-3.5 w-3.5 text-sky-400" />
             <span className="font-mono max-w-[160px] truncate">
-              {activeModel}
+              {presets[config.provider].name} · {activeModel}
             </span>
           </button>
         </div>
@@ -509,7 +502,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           </div>
         </div>
 
-        {/* RIGHT: OpenRouter AI Autopilot Console (4 cols) */}
+        {/* RIGHT: AI Autopilot Console (4 cols) */}
         <div className={`flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-[#0d1426] overflow-hidden shadow-2xl ${embedded ? "lg:sticky lg:top-20" : "xl:col-span-4"}`}>
           {/* Console Header */}
           <div className="border-b border-slate-800 bg-gradient-to-r from-sky-500/10 via-purple-500/10 to-transparent px-5 py-4">
@@ -517,7 +510,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-sky-400" />
                 <h2 className="font-display text-base font-bold text-white">
-                  OpenRouter AI 托管控制台
+                  AI 托管控制台
                 </h2>
               </div>
               <span
@@ -535,30 +528,11 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               </span>
             </div>
 
-            {/* Inline API Key Input if missing */}
             {!hasApiKey && (
-              <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-200 mb-2">
-                  <KeyRound className="h-3.5 w-3.5 text-amber-400" />
-                  填入 OpenRouter API Key 即可启动 AI 游玩
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={inlineKey}
-                    onChange={(e) => setInlineKey(e.target.value)}
-                    placeholder="sk-or-v1-..."
-                    className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-950/90 px-2.5 py-1.5 font-mono text-xs text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveInlineKey}
-                    className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 transition"
-                  >
-                    保存
-                  </button>
-                </div>
-              </div>
+              <button type="button" onClick={()=>setIsSettingsOpen(true)}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-semibold text-amber-200">
+                <KeyRound size={15}/> 选择平台和模型，填写 API Key
+              </button>
             )}
 
             {/* Primary Action Buttons */}
@@ -600,30 +574,11 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] text-slate-400 mb-1">
-                  OpenRouter 模型
+                  {presets[config.provider].name} 模型
                 </label>
-                <select
-                  value={config.customModel.trim() ? "__custom__" : config.model}
-                  onChange={(e) => {
-                    if (e.target.value === "__custom__") {
-                      setIsSettingsOpen(true);
-                    } else {
-                      updateConfig({ model: e.target.value, customModel: "" });
-                    }
-                  }}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
-                >
-                  {OPENROUTER_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                  {config.customModel.trim() && (
-                    <option value="__custom__">
-                      自定义: {config.customModel}
-                    </option>
-                  )}
-                </select>
+                <button type="button" onClick={()=>setIsSettingsOpen(true)}
+                  className="w-full truncate rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-left text-xs text-sky-300 hover:bg-slate-800"
+                  title="切换平台和模型">{activeModel||"选择模型"} ▾</button>
               </div>
 
               <div>

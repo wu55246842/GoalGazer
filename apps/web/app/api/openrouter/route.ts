@@ -26,6 +26,8 @@ export async function POST(request: NextRequest) {
     const origin = request.headers.get("origin") || "https://ai-arcade.vercel.app";
     const upstream = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
+      redirect: "error",
+      signal: request.signal,
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,

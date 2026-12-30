@@ -225,7 +225,7 @@ export const GAMES: GameDefinition[] = [
     cnName: "荒原哨站 · 肉鸽卡牌塔防",
     tagline: "原版无尽防御 · 单塔自动开火 · 升级三选一",
     description:
-      "守住荒原上的最后一道防线。哨塔自动索敌，击杀敌人获得经验。每次升级时，OpenRouter 根据当前装甲、火力和已有模块选择强化，组合弹幕、元素与生存能力。",
+      "守住荒原上的最后一道防线。哨塔自动索敌，击杀敌人获得经验。每次升级时，所选模型 根据当前装甲、火力和已有模块选择强化，组合弹幕、元素与生存能力。",
     sourceRepo: "CNSleepybear/tower-defense-roguelike-afk",
     sourceUrl: "https://github.com/CNSleepybear/tower-defense-roguelike-afk",
     techInspiration: "原版 HTML5 Canvas · AI 自动选卡",
@@ -234,7 +234,7 @@ export const GAMES: GameDefinition[] = [
     secondaryHex: "#ef4444",
     features: ["升级三选一", "四种元素效果", "哨塔自动索敌", "无尽波次生存"],
     aiCapabilities: ["PICK_CARD"],
-    decisionHint: "哨塔自动开火。每次升级才调用 OpenRouter，选卡结果和理由会显示在这里。",
+    decisionHint: "哨塔自动开火。每次升级才调用 所选模型，选卡结果和理由会显示在这里。",
   },
 
   // ================= SHOOTER & 3D FPS (4) =================

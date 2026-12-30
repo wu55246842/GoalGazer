@@ -5,7 +5,7 @@
 ## 接入上游原版游戏
 
 1. 在 [catalog.ts](../lib/catalog.ts) 设定唯一 id、`engine: "original"`、`sourceUrl`、`aiCapabilities` 和说明决策时机的 `decisionHint`。
-2. 用一个单独的 TS 文件实现 `GameAdapter`，在原版初始化之后调用 `installGame(adapter)`。不要让适配器导入 OpenRouter 配置或读取密钥。
+2. 用一个单独的 TS 文件实现 `GameAdapter`，在原版初始化之后调用 `installGame(adapter)`。不要让适配器导入 模型配置或读取密钥。
 3. 在 [构建脚本](../scripts/build-games.mjs) 中固定上游版本和校验值，生成 `public/arcade/<id>.json` 及 `<id>.LICENSE.txt`。JSON 包含 `ref` 与自包含的 `html`，后者保留授权信息、游戏本体及独立编译的适配器。构建时缺少依赖或校验失败会报错。开发时改动适配器后在 apps/web 运行 `npm run games` 并刷新。
 4. 对照原版相同视口和状态的画面，验证开局、暂停、恢复、过期动作、结算、无密钥和错误路径。测试示例在 [arena.spec.ts](../tests/arena.spec.ts)。
 

@@ -1,4 +1,5 @@
-import { DEFAULT_OPENROUTER_CONFIG, requestAIDecision } from "./openrouter";
+import { accountIssue, type Account } from "./platforms";
+import { DEFAULT_CONFIG, requestAIDecision } from "./ai";
 import type { DataConnection } from "peerjs";
 
 export const games = {
@@ -29,7 +30,7 @@ export const games = {
 };
 export type GameID = keyof typeof games;
 export type Mode = "local" | "host" | "guest";
-export type Seat = { apiKey: string; model: string };
+export type Seat = Account;
 export type Phase = "loading" | "idle" | "ready" | "playing" | "done";
 export type Board = {
   turn: number;
@@ -64,6 +65,10 @@ export const initial: Report = {
 
 export function checkSeats(seats: Seat[]) {
   if (seats.some((s) => !s.apiKey.trim() || !s.model.trim())) return "每位玩家都需要自己的密钥和模型";
+  for (const seat of seats) {
+    const issue = accountIssue(seat);
+    if (issue) return issue;
+  }
   if (seats.length === 2 && seats[0].apiKey.trim() === seats[1].apiKey.trim()) return "请使用两个不同的密钥";
   return "";
 }
@@ -281,7 +286,7 @@ export class Match {
     try {
       const { action } = await requestAIDecision({
         directOnly: true,
-        config: { ...DEFAULT_OPENROUTER_CONFIG, model: seat.model.trim(), apiKey: seat.apiKey },
+        config: { ...DEFAULT_CONFIG, ...seat },
         signal: this.abort.signal,
         systemPrompt:
           '你在进行双人竞技。只输出 {"action":"PLAY","move":数字}。move 必须是可选操作对应的整数编号。' +
@@ -308,7 +313,7 @@ export class Match {
       }
       this.moves[index] = action.move;
     } catch (e) {
-      const code = e instanceof Error && e.message.match(/OpenRouter .*?\((\d{3})\)/)?.[1];
+      const code = e instanceof Error && e.message.match(/调用失败 .*?\((\d{3})\)/)?.[1];
       this.end(
         sides[index] +
           "调用失败" +

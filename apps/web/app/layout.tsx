@@ -1,13 +1,13 @@
 import { CATEGORIES, GAMES } from "@/lib/catalog";
 import type { Metadata } from "next";
 import "./globals.css";
-import { OpenRouterProvider } from "@/components/OpenRouterProvider";
+import { AIProvider } from "@/components/AIProvider";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "AI Arcade — OpenRouter LLM 全自动玩游戏网站",
+  title: "AI Arcade — 多平台 LLM 全自动玩游戏网站",
   description:
-    "选择游戏，填入你的 OpenRouter API Key，观看 LLM 大模型全自动游玩塔防、射击、回合挑战、体育竞速、模拟经营、桌面对战、逻辑解谜与街机游戏，实时展示战术理由与决策指令。",
+    "选择游戏，选择平台和模型并填写 API Key，观看 LLM 大模型全自动游玩塔防、射击、回合挑战、体育竞速、模拟经营、桌面对战、逻辑解谜与街机游戏，实时展示战术理由与决策指令。",
 };
 
 export default function RootLayout({
@@ -30,7 +30,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-[#070b14] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
-        <OpenRouterProvider>
+        <AIProvider>
           <div className="relative min-h-screen flex flex-col grid-bg">
             {/* Ambient background radial accents */}
             <div className="pointer-events-none fixed inset-0 overflow-hidden -z-10">
@@ -45,13 +45,13 @@ export default function RootLayout({
             <footer className="border-t border-slate-800/70 bg-[#050811]/80 py-6 mt-12">
               <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
                 <p>
-                  AI Arcade · 纯 LLM 自动游玩平台（OpenRouter BYOK · 对战密钥不保存）
+                  AI Arcade · 纯 LLM 自动游玩平台（自备 API Key · 对战密钥不保存）
                 </p>
                 <p>已收录 {CATEGORIES.length} 大游戏类型 · {GAMES.length} 款单人游戏 · 4 款双人对战</p>
               </div>
             </footer>
           </div>
-        </OpenRouterProvider>
+        </AIProvider>
       </body>
     </html>
   );

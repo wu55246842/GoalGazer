@@ -13,13 +13,20 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.129",
+    "@ai-sdk/google": "4.0.150",
+    "@ai-sdk/openai": "4.0.145",
+    "@ai-sdk/openai-compatible": "3.0.112",
+    "@ai-sdk/provider": "4.0.43",
     "lucide-react": "^0.460.0",
     "next": "14.2.5",
     "peerjs": "1.5.5",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@opencode-ai/models": "0.0.181",
     "@playwright/test": "1.66.1",
     "@types/node": "20.14.11",
     "@types/react": "18.3.3",

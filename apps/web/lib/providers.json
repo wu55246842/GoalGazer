@@ -1,0 +1,152 @@
+{
+  "openrouter": {
+    "name": "OpenRouter",
+    "baseURL": "https://openrouter.ai/api/v1",
+    "model": "openrouter/free",
+    "protocol": "chat"
+  },
+  "openai": {
+    "name": "OpenAI · GPT",
+    "baseURL": "https://api.openai.com/v1",
+    "model": "gpt-5.4-mini",
+    "protocol": "responses"
+  },
+  "anthropic": {
+    "name": "Anthropic · Claude",
+    "baseURL": "https://api.anthropic.com/v1",
+    "model": "claude-haiku-4-5",
+    "protocol": "anthropic"
+  },
+  "google": {
+    "name": "Google · Gemini",
+    "baseURL": "https://generativelanguage.googleapis.com/v1beta",
+    "model": "gemini-flash-latest",
+    "protocol": "google"
+  },
+  "deepseek": {
+    "name": "DeepSeek",
+    "baseURL": "https://api.deepseek.com/v1",
+    "model": "deepseek-flash",
+    "protocol": "chat"
+  },
+  "alibaba-cn": {
+    "name": "阿里云百炼 · 通义千问",
+    "baseURL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "model": "qwen4-35b-a3b",
+    "protocol": "chat"
+  },
+  "alibaba": {
+    "name": "Alibaba Cloud · Qwen 国际",
+    "baseURL": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    "model": "qwen4-35b-a3b",
+    "protocol": "chat"
+  },
+  "moonshotai-cn": {
+    "name": "月之暗面 · Kimi",
+    "baseURL": "https://api.moonshot.cn/v1",
+    "model": "kimi-k3.2-flash",
+    "protocol": "chat"
+  },
+  "moonshotai": {
+    "name": "Moonshot · Kimi 国际",
+    "baseURL": "https://api.moonshot.ai/v1",
+    "model": "kimi-k3.2-flash",
+    "protocol": "chat"
+  },
+  "zhipuai": {
+    "name": "智谱 · GLM",
+    "baseURL": "https://open.bigmodel.cn/api/paas/v4",
+    "model": "glm-5.3-flash",
+    "protocol": "chat"
+  },
+  "zai": {
+    "name": "Z.ai · GLM 国际",
+    "baseURL": "https://api.z.ai/api/paas/v4",
+    "model": "glm-5.3-flash",
+    "protocol": "chat"
+  },
+  "volcengine": {
+    "name": "火山方舟 · 豆包",
+    "baseURL": "https://ark.cn-beijing.volces.com/api/v3",
+    "model": "doubao-seed-2-2-turbo-261215",
+    "protocol": "chat"
+  },
+  "siliconflow-cn": {
+    "name": "硅基流动",
+    "baseURL": "https://api.siliconflow.cn/v1",
+    "model": "Qwen/Qwen3-8B",
+    "protocol": "chat"
+  },
+  "siliconflow": {
+    "name": "SiliconFlow 国际",
+    "baseURL": "https://api.siliconflow.com/v1",
+    "model": "zai-org/GLM-5.3-Flash",
+    "protocol": "chat"
+  },
+  "minimax-cn": {
+    "name": "MiniMax 国内",
+    "baseURL": "https://api.minimax.cn/anthropic/v1",
+    "model": "MiniMax-M4",
+    "protocol": "anthropic"
+  },
+  "minimax": {
+    "name": "MiniMax 国际",
+    "baseURL": "https://api.minimax.io/anthropic/v1",
+    "model": "MiniMax-M4",
+    "protocol": "anthropic"
+  },
+  "xai": {
+    "name": "xAI · Grok",
+    "baseURL": "https://api.x.ai/v1",
+    "model": "grok-4.7",
+    "protocol": "chat"
+  },
+  "mistral": {
+    "name": "Mistral AI",
+    "baseURL": "https://api.mistral.ai/v1",
+    "model": "mistral-small-latest",
+    "protocol": "chat"
+  },
+  "groq": {
+    "name": "Groq",
+    "baseURL": "https://api.groq.com/openai/v1",
+    "model": "openai/gpt-oss-20b",
+    "protocol": "chat"
+  },
+  "cerebras": {
+    "name": "Cerebras",
+    "baseURL": "https://api.cerebras.ai/v1",
+    "model": "gpt-oss-120b",
+    "protocol": "chat"
+  },
+  "nvidia": {
+    "name": "NVIDIA NIM",
+    "baseURL": "https://integrate.api.nvidia.com/v1",
+    "model": "z-ai/glm-5.3-flash",
+    "protocol": "chat"
+  },
+  "ollama-cloud": {
+    "name": "Ollama Cloud",
+    "baseURL": "https://ollama.com/v1",
+    "model": "nemotron-3.5-super",
+    "protocol": "chat"
+  },
+  "huggingface": {
+    "name": "Hugging Face",
+    "baseURL": "https://router.huggingface.co/v1",
+    "model": "zai-org/GLM-5.3-Flash",
+    "protocol": "chat"
+  },
+  "fireworks-ai": {
+    "name": "Fireworks AI",
+    "baseURL": "https://api.fireworks.ai/inference/v1",
+    "model": "accounts/fireworks/routers/qwen-max-latest",
+    "protocol": "chat"
+  },
+  "custom": {
+    "name": "自定义平台 · 兼容接口",
+    "baseURL": "",
+    "model": "",
+    "protocol": "chat"
+  }
+}
