@@ -7,7 +7,7 @@ import sources from "@/lib/duels.json";
 import { ModelFields } from "@/components/ModelFields";
 import { loadProfile, saveProfile, forgetProfile, type Profile } from "@/lib/duel-profiles";
 import { PLAN_MS } from "@/lib/duel-catalog";
-import { newAccount } from "@/lib/platforms";
+import { newAccount, geminiReasoning, fastRouterEffort } from "@/lib/platforms";
 
 const icons = { bubble: Bomb, orbit: Crosshair, hockey: Disc3, trails: Waypoints };
 const colors = ["text-cyan-300", "text-pink-400"];
@@ -141,17 +141,38 @@ function ProfileControls({
       setState("error");
     }
   }
+  const lite = "google/gemini-3.1-flash-lite";
+  const reasoning = geminiReasoning(seat);
+  function changeAccount(fields: Partial<Seat>) {
+    edit(fields);
+    if (state === "saved") setState("changed");
+  }
   const exists = state === "changed" || state === "saved" || state === "error";
   return (
     <>
-      <ModelFields
-        account={seat}
-        side={side}
-        onChange={(fields) => {
-          edit(fields);
-          if (state === "saved") setState("changed");
-        }}
-      />
+      <ModelFields account={seat} side={side} onChange={changeAccount} />
+      {reasoning && (
+        <div className="text-xs leading-5 text-slate-400">
+          {reasoning.effort === "none" ? (
+            "对战时请求关闭推理。"
+          ) : reasoning.max_tokens ? (
+            "对战时请求限制推理用量。"
+          ) : (
+            <>
+              当前请求最低推理档 {reasoning.effort}，推理仍计费。
+              {fastRouterEffort(lite) === "none" && (
+                <button
+                  type="button"
+                  className="text-sky-300 underline underline-offset-2"
+                  onClick={() => changeAccount({ model: lite })}
+                >
+                  改用 Gemini 3.1 Flash Lite 并请求关闭推理
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
           type="button"
@@ -405,7 +426,7 @@ function Arena({
               </h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
-                {game === "bubble" && "模型一次最多安排三招，局势变化时提前重选。"}
+                {game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。"}
                 失败时沿用该方上次的模型指令。
                 {short ? "达到上限前可手动结束。" : "一直玩到分出胜负，可随时手动结束。"}
               </p>

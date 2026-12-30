@@ -19,13 +19,20 @@ export function bubbleSequence(clean: string) {
   return null;
 }
 
+// Keep the model's order. A repeated slot never becomes an invented move.
+// If there is no eligible continuation the seat asks its own model again.
+export function continuation(plans: number[], current: number | null, loot: boolean) {
+  const i = plans.findIndex((p) => p !== current && (p !== 1 || loot));
+  return i < 0 ? [] : plans.slice(i);
+}
+
 export function bubbleSituation(hint: string, recent: number[], stalled: boolean) {
   if (!recent.length) return hint;
   const codes = recent.map((p) => alphabet[p]).join("");
   // Only describe actual orders. Never replace an order with a locally chosen alternative.
   const repeated = [...new Set(codes)].filter((c) => codes.indexOf(c) !== codes.lastIndexOf(c));
   if (stalled && !repeated.includes(codes.slice(-1))) repeated.push(codes.slice(-1));
-  return hint + " last " + codes + (repeated.length ? " avoid " + repeated.join("") : " vary");
+  return hint + " last " + codes + (repeated.length ? " avoid " + repeated.join("") : " prefer unused");
 }
 
 // OpenRouter counts hidden reasoning and visible output against the same limit.

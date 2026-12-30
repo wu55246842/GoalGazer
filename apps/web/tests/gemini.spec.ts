@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { parseCommands } from "../lib/duel";
-import { GeminiBudget, bubbleSituation } from "../lib/bubble-plans";
+import { GeminiBudget, bubbleSituation, continuation } from "../lib/bubble-plans";
 import { fastRouterEffort } from "../lib/platforms";
 
 const endpoint = "https://openrouter.ai/api/v1/chat/completions";
@@ -111,6 +111,9 @@ test("重放上局推理消耗，截断留余量、峰值过期、双方不串�
   for (let i = 0; i < 3; i++) a.observe(a.limit("low"), 15, 12, false);
   expect(a.limit("low")).toBe(192);
   expect(b.limit("minimal")).toBe(160);
+  expect(continuation([0, 0], 0, false)).toEqual([]);
+  expect(continuation([1, 5], 0, false)).toEqual([5]);
+  expect(continuation([1, 5], 0, true)).toEqual([1, 5]);
   expect(bubbleSituation("foe3", [4, 2, 4, 5], true)).toContain("last THTC avoid TC");
 });
 test("三招按模型原序执行，续招不计费，下一单反馈实际历史", async ({ page }) => {
@@ -201,7 +204,7 @@ test("短测墙钟到时停止，不等待第三次付费请求", async ({ page 
     const i = Number(r.request().headers().authorization.slice(-1));
     calls[i]++;
     return r.fulfill({
-      json: { choices: [{ finish_reason: "stop", message: { content: i ? "BBB" : "HHH" } }] },
+      json: { choices: [{ finish_reason: "stop", message: { content: i ? "BDT" : "HBD" } }] },
     });
   });
   await page.goto("/battle/bubble");
@@ -215,4 +218,38 @@ test("短测墙钟到时停止，不等待第三次付费请求", async ({ page 
   await expect(page.getByRole("status")).toHaveText("实时竞赛中");
   await expect(page.getByRole("status")).toHaveText("短测结束 · 达到时间上限", { timeout: 39500 });
   expect(calls).toEqual([2, 2]);
+});
+
+test("仅手动选择时换到关闭推理的型号，跳过重复的续招且不替换模型选择", async ({ page }) => {
+  let count = 0;
+  await page.route(endpoint, (r) => {
+    const body = r.request().postDataJSON();
+    const blue = r.request().headers().authorization.endsWith("0");
+    if (blue) {
+      count++;
+      expect(body.model).toBe("google/gemini-3.1-flash-lite");
+      expect(body.reasoning).toEqual({ effort: "none" });
+      expect(body.max_tokens).toBe(16);
+    }
+    return r.fulfill({
+      json: { choices: [{ finish_reason: "stop", message: { content: blue ? "BBC" : "DCH" } }] },
+    });
+  });
+  await page.goto("/battle/bubble");
+  const model = page.locator('input[id$="-model"]').first();
+  await model.fill("google/gemini-3.8-flash");
+  await expect(page.getByText(/当前请求最低推理档 low/)).toBeVisible();
+  await expect(model).toHaveValue("google/gemini-3.8-flash");
+  await page.getByRole("button", { name: /改用 Gemini/ }).click();
+  await expect(model).toHaveValue("google/gemini-3.1-flash-lite");
+  for (let i = 0; i < 2; i++)
+    await page
+      .locator("input[type=password]")
+      .nth(i)
+      .fill("test-" + i);
+  await page.getByText("开始对战").click();
+  await expect(page.getByLabel("蓝方指挥台")).toContainText("抢占中心", { timeout: 12000 });
+  await expect(page.getByText(/已跳过重复或不可达指令/)).toBeVisible();
+  expect(count).toBe(1);
+  await page.getByText("结束对局").click();
 });

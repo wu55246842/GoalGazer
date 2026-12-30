@@ -1,4 +1,4 @@
-import { bubblePrompt, bubbleSequence, bubbleSituation, GeminiBudget } from "./bubble-plans";
+import { bubblePrompt, bubbleSequence, bubbleSituation, continuation, GeminiBudget } from "./bubble-plans";
 import { fastRouterEffort, geminiReasoning, accountIssue, type Account } from "./platforms";
 import { generate, ModelError } from "./generate";
 import type { DataConnection } from "peerjs";
@@ -366,23 +366,25 @@ export class Match {
         if (this.abort.signal.aborted || this.running[side] || this.view.elapsed < this.next[side]) return;
         const next = this.followUps[side];
         this.followUps[side] = null;
-        const follow = next?.plans[0];
-        if (
-          next &&
-          next.round === board.round &&
-          (next.burning || !board.burning) &&
-          follow !== undefined &&
-          (follow !== 1 || board.loot?.[side])
-        ) {
+        const [follow, ...rest] =
+          next && next.round === board.round && (next.burning || !board.burning)
+            ? continuation(next.plans, this.view.pilots[side].plan, !!board.loot?.[side])
+            : [];
+        if (next && follow !== undefined) {
           this.previousScore[side] = board.scores[side];
-          if (next.plans.length > 1) this.followUps[side] = { ...next, plans: next.plans.slice(1) };
+          if (rest.length) this.followUps[side] = { ...next, plans: rest };
           this.pendingPlans[side] = follow;
           this.recordOrder(side, follow);
           this.next[side] = this.view.elapsed + PLAN_MS;
           this.change(
             side,
             { status: "模型续招" },
-            "执行" + games[this.game].tactics[follow] + "（来自 #" + next.request + "）",
+            "执行" +
+              games[this.game].tactics[follow] +
+              "（来自 #" +
+              next.request +
+              "）" +
+              (next.plans.length > 1 + rest.length ? "，已跳过重复或不可达指令" : ""),
           );
           if (guest) this.send({ type: "plan", plan: follow });
         } else void this.decide(side, seat, board);
