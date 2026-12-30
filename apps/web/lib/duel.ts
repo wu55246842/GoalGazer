@@ -1,5 +1,6 @@
 import { accountIssue, type Account } from "./platforms";
-import { DEFAULT_CONFIG, requestAIDecision } from "./ai";
+import { ModelError } from "./generate";
+import { DecisionError, DEFAULT_CONFIG, requestAIDecision } from "./ai";
 import type { DataConnection } from "peerjs";
 
 export const games = {
@@ -31,7 +32,7 @@ export const games = {
 export type GameID = keyof typeof games;
 export type Mode = "local" | "host" | "guest";
 export type Seat = Account;
-export type Phase = "loading" | "idle" | "ready" | "playing" | "done";
+export type Phase = "loading" | "idle" | "ready" | "playing" | "paused" | "done";
 export type Board = {
   turn: number;
   rules: string;
@@ -48,6 +49,8 @@ export type Report = {
   connected: boolean;
   invite: string;
   opponentReady: boolean;
+  peerPaused: boolean;
+  failures: { side: number; reason: string; truncated: boolean }[];
   board?: Board;
   message: string;
   tokens: number[];
@@ -58,6 +61,8 @@ export const initial: Report = {
   connected: false,
   invite: "",
   opponentReady: false,
+  peerPaused: false,
+  failures: [],
   message: "",
   tokens: [0, 0],
   log: [],
@@ -75,8 +80,32 @@ export function checkSeats(seats: Seat[]) {
 
 type Wire =
   | { type: "ready" | "stop" }
+  | { type: "hold"; turn: number }
   | { type: "lock"; turn: number; hash: string }
   | { type: "show"; turn: number; move: number; salt: string };
+
+function describeFailure(error: unknown) {
+  if (error instanceof DecisionError) return error.message;
+  if (!(error instanceof ModelError)) return "请求异常，请检查网络和模型设置。";
+  const code = error.status;
+  // HTTP error bodies can include the key or other private details.
+  if (!code) return error.message;
+  const hint =
+    code === 401
+      ? "密钥无效或已过期，请重新填写。"
+      : code === 402
+        ? "余额或可用额度不足，请检查账户。"
+        : code === 403
+          ? "平台拒绝访问，请检查密钥权限。"
+          : code === 429
+            ? "平台限流或额度不足，请稍后再试或检查余额。"
+            : code === 408 || code === 504
+              ? "平台响应超时，请稍后再试。"
+              : code >= 500
+                ? "平台暂时不可用，请稍后再试。"
+                : "请检查接口地址、模型 ID 和模型权限。";
+  return "HTTP " + code + " · " + hint;
+}
 
 function legal(board: Board, index: number, move: unknown): move is number {
   return (
@@ -108,7 +137,8 @@ export class Match {
   private shown = false;
   private verifying = false;
   private advancing = false;
-  private pending?: Wire;
+  private pending: Wire[] = [];
+  private holdSent = false;
   private readonly me: number;
   constructor(
     private game: GameID,
@@ -156,9 +186,7 @@ export class Match {
       }
       if (board.turn) {
         this.play();
-        const pending = this.pending;
-        this.pending = undefined;
-        if (pending) void this.receive(pending);
+        for (const packet of this.pending.splice(0)) void this.receive(packet);
       }
     };
   }
@@ -244,13 +272,25 @@ export class Match {
       return;
     }
     const board = this.view.board;
-    if (!board || this.view.phase !== "playing" || !("turn" in packet)) return invalid();
+    if (!board || !["playing", "paused"].includes(this.view.phase) || !("turn" in packet)) return invalid();
     // The other tab may complete its fixed animation a few frames earlier.
-    if (this.advancing && !this.pending && packet.type === "lock" && packet.turn === board.turn + 1) {
-      this.pending = packet;
+    if (
+      this.advancing &&
+      this.pending.length < 2 &&
+      (packet.type === "hold" || packet.type === "lock") &&
+      packet.turn === board.turn + 1
+    ) {
+      this.pending.push(packet);
       return;
     }
     if (this.advancing || packet.turn !== board.turn) return invalid();
+    if (packet.type === "hold") {
+      // A peer may extend its waiting window once. Never trigger a model call on its behalf.
+      if (this.lock || this.view.peerPaused) return invalid();
+      this.update({ peerPaused: true });
+      this.deadline(180000, "等待对方恢复超时，已结束对局");
+      return;
+    }
     if (
       packet.type === "lock" &&
       !this.lock &&
@@ -258,6 +298,7 @@ export class Match {
       /^[a-f0-9]{64}$/.test(packet.hash)
     ) {
       this.lock = packet.hash;
+      if (this.view.peerPaused) this.update({ peerPaused: false });
       this.reveal(board);
     } else if (
       packet.type === "show" &&
@@ -281,59 +322,102 @@ export class Match {
     this.send({ type: "show", turn: board.turn, move: this.moves[this.me], salt: this.salt });
   }
 
-  private async decide(board: Board, index: number, seat: Seat) {
+  private async decide(board: Board, index: number, seat: Seat, extendedRetry: boolean) {
     const options = board.options[index];
+    const choices = Object.entries(options).map(([id, label]) => [Number(id), label] as const);
+    const timeout = AbortSignal.timeout(60000);
+    const signal = AbortSignal.any([this.abort.signal, timeout]);
     try {
       const { action } = await requestAIDecision({
         directOnly: true,
         config: { ...DEFAULT_CONFIG, ...seat },
-        signal: this.abort.signal,
-        systemPrompt:
-          '你在进行双人竞技。只输出 {"action":"PLAY","move":数字}。move 必须是可选操作对应的整数编号。' +
-          board.rules,
+        extendedRetry,
+        duelMoves: choices.map(([id]) => id),
+        signal,
+        systemPrompt: "你在进行双人竞技。根据局面选择一个合法操作。" + board.rules,
         statePrompt: JSON.stringify({
           我方索引: index,
           顺序: sides,
           剩余回合: LIMIT - board.turn,
           得分或生命: board.scores,
           局面: board.board,
-          可选操作: Object.entries(options),
+          可选操作: choices,
         }),
         onUsage: (used) => {
-          if (!this.abort.signal.aborted && Number.isFinite(used)) {
+          if (!signal.aborted && Number.isFinite(used)) {
             const tokens = [...this.view.tokens];
             tokens[index] += used;
             this.update({ tokens });
           }
         },
       });
-      if (action.action !== "PLAY" || !legal(board, index, action.move)) {
-        this.end(sides[index] + "未选择有效操作，已停止");
-        return;
-      }
+      signal.throwIfAborted();
+      if (action.action !== "PLAY" || !legal(board, index, action.move))
+        throw new DecisionError("未选择有效操作。");
       this.moves[index] = action.move;
-    } catch (e) {
-      const code = e instanceof Error && e.message.match(/调用失败 .*?\((\d{3})\)/)?.[1];
-      this.end(
-        sides[index] +
-          "调用失败" +
-          (code ? "（HTTP " + code + "）" : "") +
-          "，请检查网络、密钥、额度或模型输出",
-      );
+      return null;
+    } catch (error) {
+      return {
+        side: index,
+        truncated: error instanceof DecisionError && error.truncated,
+        reason: timeout.aborted
+          ? "模型在 60 秒内未完成决策，请稍后重试或换用更快的模型。"
+          : describeFailure(error),
+      };
     }
   }
 
-  private async play() {
+  private play() {
+    this.moves = [];
+    this.lock = this.salt = "";
+    this.shown = this.verifying = this.holdSent = false;
+    this.update({ peerPaused: false });
+    void this.collectMoves();
+  }
+
+  retry(seats: Seat[], extendedSides: number[]) {
+    if (this.view.phase !== "paused" || seats.length !== this.seats.length || checkSeats(seats)) return;
+    this.seats = seats;
+    void this.collectMoves(extendedSides);
+  }
+
+  private async collectMoves(extendedSides: number[] = []) {
     if (this.abort.signal.aborted) return;
     if (this.mode !== "local" && !this.channel?.open) return this.end("对方已离线", false);
     const board = this.view.board!;
-    this.moves = [];
-    this.lock = this.salt = "";
-    this.shown = this.verifying = false;
-    this.update({ phase: "playing" });
-    this.deadline(60000, "本回合等待超时，已停止调用");
-    await Promise.all(this.seats.map((seat, i) => this.decide(board, i + this.me, seat)));
+    this.update({ phase: "playing", failures: [], message: "" });
+    if (this.mode !== "local" && !this.holdSent && !this.view.peerPaused)
+      this.deadline(90000, "等待对方操作超时");
+    // Do not cancel a healthy seat on the first rejection. Reuse its move (including zero)
+    // on every retry and never expose it to the other player before the commit handshake.
+    const results = await Promise.all(
+      this.seats.map((seat, i) => {
+        const side = i + this.me;
+        return this.moves[side] === undefined
+          ? this.decide(board, side, seat, extendedSides.includes(side))
+          : null;
+      }),
+    );
     if (this.abort.signal.aborted) return;
+    const failures = results.filter((r): r is NonNullable<typeof r> => r !== null);
+    if (failures.length) {
+      this.update({
+        phase: "paused",
+        failures,
+        message:
+          "第 " +
+          (board.turn + 1) +
+          " 回合暂停 · " +
+          failures.map((f) => sides[f.side]).join("、") +
+          "调用失败",
+      });
+      if (this.mode !== "local" && !this.holdSent) {
+        this.holdSent = true;
+        this.send({ type: "hold", turn: board.turn });
+        if (!this.abort.signal.aborted) this.deadline(180000, "恢复等待超时，已结束对局");
+      }
+      return;
+    }
     if (this.mode === "local") return this.step(board);
     const salt = crypto.randomUUID();
     const hash = await digest(this.game, board, this.me, this.moves[this.me], salt);
@@ -346,6 +430,7 @@ export class Match {
   private step(board: Board) {
     if (this.abort.signal.aborted) return;
     this.advancing = true;
+    this.deadline(60000, "游戏画面更新超时，已结束对局");
     const log = [this.moves.map((m, i) => board.options[i][m]), ...this.view.log];
     this.update({ log });
     this.port!.postMessage({ turn: board.turn, moves: this.moves });
@@ -364,6 +449,7 @@ export class Match {
     this.abort.abort();
     this.port?.close();
     this.seats = [];
-    this.update({ phase: "done", message, connected: false, invite: "" });
+    this.moves = [];
+    this.update({ phase: "done", message, connected: false, invite: "", failures: [], peerPaused: false });
   }
 }

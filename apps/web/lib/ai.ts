@@ -90,6 +90,8 @@ export interface AIDecisionRequest {
   statePrompt: string;
   imageDataUrl?: string | null;
   directOnly?: boolean;
+  duelMoves?: number[];
+  extendedRetry?: boolean;
   onUsage?(tokens: number): void;
   signal?: AbortSignal;
 }
@@ -124,6 +126,24 @@ function extractAction(text: string): Record<string, unknown> | null {
   }
 }
 
+// Only fixed, locally authored diagnostics may be displayed on a shared screen.
+export class DecisionError extends Error {
+  constructor(
+    message: string,
+    readonly truncated = false,
+  ) {
+    super(message);
+  }
+}
+
+function normalizeMove(action: Record<string, unknown>, legal: number[]) {
+  const value = action.move;
+  // Some providers echo the option id as a quoted decimal.
+  const move = typeof value === "string" && /^(0|[1-9][0-9]*)$/.test(value) ? Number(value) : value;
+  if (action.action !== "PLAY" || typeof move !== "number" || !legal.includes(move)) return null;
+  return { action: "PLAY", move };
+}
+
 export async function requestAIDecision(req: AIDecisionRequest): Promise<AIDecisionResult> {
   const { config, systemPrompt, statePrompt, imageDataUrl, signal } = req;
   const apiKey = config.apiKey.trim();
@@ -133,6 +153,8 @@ export async function requestAIDecision(req: AIDecisionRequest): Promise<AIDecis
 
   const strategyHint = STRATEGY_LABELS[config.strategy]?.promptHint ?? "";
 
+  const { duelMoves } = req;
+  const extended = !!duelMoves && req.extendedRetry;
   const startedAt = performance.now();
   let promptTokens = 0,
     completionTokens = 0,
@@ -146,7 +168,14 @@ export async function requestAIDecision(req: AIDecisionRequest): Promise<AIDecis
     const instruction = retried
       ? "上次输出不完整。重新选择，仅输出必要的动作字段，省略 reasoning，不要使用代码块。"
       : "仅输出一个 JSON 动作对象，不要使用代码块。reasoning 可选，限一句短句。";
-    const text = `${statePrompt}\n\n[战术风格偏好] ${strategyHint}\n${instruction}`;
+    const text = duelMoves
+      ? statePrompt +
+        "\n" +
+        (retried ? "上次回复无效，请重新选择。" : "") +
+        '只输出一个 JSON 对象，格式为 {"action":"PLAY","move":整数}，move 必须选自 [' +
+        duelMoves.join(",") +
+        "]。不要输出解释、推理过程或其他字段。"
+      : `${statePrompt}\n\n[战术风格偏好] ${strategyHint}\n${instruction}`;
     let result;
     try {
       result = await generate({
@@ -154,7 +183,7 @@ export async function requestAIDecision(req: AIDecisionRequest): Promise<AIDecis
         system: systemPrompt,
         text,
         image: config.visionEnabled ? imageDataUrl : null,
-        limit: retried ? 2048 : 1024,
+        limit: extended ? 4096 : retried ? 2048 : 1024,
         temperature: retried ? 0 : config.temperature,
         proxy: config.useServerProxy,
         directOnly: req.directOnly,
@@ -178,9 +207,10 @@ export async function requestAIDecision(req: AIDecisionRequest): Promise<AIDecis
     promptTokens += result.promptTokens;
     completionTokens += result.completionTokens;
     req.onUsage?.(result.totalTokens);
-    if (result.refused) throw new Error("模型拒绝了本次请求，已暂停托管。");
+    if (result.refused) throw new DecisionError("模型拒绝了本次请求，已暂停托管。");
     const { model, rawText, truncated } = result;
-    const action = truncated ? null : extractAction(rawText);
+    const parsed = truncated ? null : extractAction(rawText);
+    const action = parsed && duelMoves ? normalizeMove(parsed, duelMoves) : parsed;
     if (action) {
       return {
         action,
@@ -193,7 +223,13 @@ export async function requestAIDecision(req: AIDecisionRequest): Promise<AIDecis
         latencyMs: Math.round(performance.now() - startedAt),
       };
     }
-    if (retried) {
+    if (retried || extended) {
+      if (duelMoves) {
+        if (truncated) throw new DecisionError("重试后回复仍被截断，可换用能简短回答的模型。", true);
+        if (!rawText.trim()) throw new DecisionError("重试后模型仍未返回可用文本，请检查模型是否支持对话。");
+        if (!parsed) throw new DecisionError("重试后仍未收到完整的 JSON 动作，请换用支持 JSON 的模型。");
+        throw new DecisionError("重试后仍未选择有效操作，请换用能按编号回答的模型。");
+      }
       const reason = truncated ? "模型回复被截断" : "未收到完整的 JSON 动作";
       throw new Error(reason + "，自动重试一次后仍未成功。未执行动作，请继续托管或更换模型。");
     }

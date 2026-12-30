@@ -5,7 +5,7 @@ import { Bomb, Crosshair, Disc3, ExternalLink, LockKeyhole, Swords, Waypoints } 
 import { games, GameID, initial, Match, Mode, Seat, sides, LIMIT, checkSeats } from "@/lib/duel";
 import sources from "@/lib/duels.json";
 import { ModelFields } from "@/components/ModelFields";
-import { newAccount } from "@/lib/platforms";
+import { newAccount, presets } from "@/lib/platforms";
 
 const icons = { bubble: Bomb, orbit: Crosshair, hockey: Disc3, trails: Waypoints };
 const colors = ["text-cyan-300", "text-pink-400"];
@@ -98,32 +98,40 @@ function Arena({
   const [html, setHtml] = useState("");
   const [copied, setCopied] = useState(false);
   const [seats, setSeats] = useState<Seat[]>(mode === "local" ? [defaultSeat, defaultSeat] : [defaultSeat]);
+  const [extended, setExtended] = useState<number[]>([]);
+  const [replacements, setReplacements] = useState<Record<number, Seat>>({});
   const match = useRef<Match>();
   const arena = useRef<HTMLElement>(null);
   const { phase, board, connected, invite, opponentReady } = view;
   const done = phase === "done",
-    active = phase === "ready" || phase === "playing";
+    paused = phase === "paused",
+    active = phase === "ready" || phase === "playing" || paused;
+  const retrySeats = seats.map((seat, i) => replacements[i] ?? seat);
+  const retryError = checkSeats(retrySeats);
   const error = checkSeats(seats);
   const waiting = mode !== "local" && !connected;
-  const status = done
-    ? view.message
-    : phase === "loading"
-      ? "正在加载游戏"
-      : phase === "playing"
-        ? "双方 AI 对战中"
-        : phase === "ready"
-          ? "已就绪，等待对方确认"
-          : opponentReady
-            ? "对方已就绪"
-            : connected
-              ? "双方已连接"
-              : mode === "local"
-                ? "等待开局"
-                : invite
-                  ? "等待好友加入"
-                  : connectedByUser
-                    ? "正在连接房间"
-                    : "收到对战邀请";
+  const status =
+    done || paused
+      ? view.message
+      : phase === "loading"
+        ? "正在加载游戏"
+        : phase === "playing"
+          ? view.peerPaused
+            ? "对方正在处理调用失败，等待恢复"
+            : "双方 AI 对战中"
+          : phase === "ready"
+            ? "已就绪，等待对方确认"
+            : opponentReady
+              ? "对方已就绪"
+              : connected
+                ? "双方已连接"
+                : mode === "local"
+                  ? "等待开局"
+                  : invite
+                    ? "等待好友加入"
+                    : connectedByUser
+                      ? "正在连接房间"
+                      : "收到对战邀请";
 
   useEffect(() => {
     let disposed = false;
@@ -132,6 +140,7 @@ function Arena({
       setView(next);
       if (next.phase === "done") {
         setSeats([]);
+        setReplacements({});
         onLock(false);
       }
     }));
@@ -226,10 +235,93 @@ function Arena({
         </div>
         <p
           role="status"
-          className="rounded-lg border border-sky-400/20 bg-sky-500/10 px-3 py-2 text-sm font-bold text-sky-200"
+          className={
+            "rounded-lg border px-3 py-2 text-sm font-bold " +
+            (paused
+              ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
+              : "border-sky-400/20 bg-sky-500/10 text-sky-200")
+          }
         >
           {status}
         </p>
+        {paused && (
+          <>
+            {view.failures.map(({ side, reason, truncated }) => {
+              const i = side - Number(mode === "guest");
+              const seat = seats[i];
+              const draft = replacements[i];
+              return (
+                <div key={side} className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/40 p-3">
+                  <div className={"break-all text-xs font-semibold " + colors[side]}>
+                    {sides[side]} · {presets[seat.provider].name} · {seat.model}
+                  </div>
+                  <p className="text-sm leading-5 text-slate-200">{reason}</p>
+                  {truncated && !draft && (
+                    <label className="flex items-start gap-2 text-xs leading-5 text-slate-300">
+                      <input
+                        type="checkbox"
+                        className="mt-1 accent-sky-400"
+                        checked={extended.includes(side)}
+                        onChange={(e) =>
+                          setExtended(
+                            e.target.checked ? [...extended, side] : extended.filter((v) => v !== side),
+                          )
+                        }
+                      />
+                      仅这次提高输出上限至 4096 tokens，可能增加费用
+                    </label>
+                  )}
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-sky-300"
+                    onClick={() => {
+                      setExtended((prev) => prev.filter((v) => v !== side));
+                      setReplacements((prev) => {
+                        const next = { ...prev };
+                        if (draft) delete next[i];
+                        else next[i] = { ...seat, apiKey: "" };
+                        return next;
+                      });
+                    }}
+                  >
+                    {draft ? "取消修改，沿用原配置" : "修改" + sides[side] + "配置"}
+                  </button>
+                  {draft && (
+                    <>
+                      <p className="text-xs text-slate-400">修改时请重新填写密钥，原密钥不会显示。</p>
+                      <ModelFields
+                        account={draft}
+                        side={sides[side]}
+                        onChange={(patch) =>
+                          setReplacements((prev) => ({ ...prev, [i]: { ...prev[i], ...patch } }))
+                        }
+                      />
+                    </>
+                  )}
+                </div>
+              );
+            })}
+            <p className="text-xs leading-5 text-slate-300">
+              本回合还未执行。
+              {mode === "local" && view.failures.length === 1 ? "另一方的操作已保留，无需再次调用。" : ""}
+              {mode !== "local" ? "请在 3 分钟内恢复，好友房将保留本回合。" : ""}重试可能产生额外费用。
+            </p>
+            {retryError && <p className="text-xs text-amber-300">{retryError}</p>}
+            <button
+              type="button"
+              className={primary}
+              disabled={!!retryError}
+              onClick={() => {
+                setSeats(retrySeats);
+                setReplacements({});
+                match.current?.retry(retrySeats, extended);
+                setExtended([]);
+              }}
+            >
+              重试{view.failures.length === 1 ? sides[view.failures[0].side] : "双方"}并继续
+            </button>
+          </>
+        )}
         {mode === "guest" && !connectedByUser && !done && (
           <button className={primary} onClick={join}>
             加入好友房
@@ -280,7 +372,7 @@ function Arena({
               <LockKeyhole size={13} className="mr-1 inline text-emerald-300" />
               密钥仅在本页内存中使用，直连所选平台。{mode === "local"
                 ? "同屏仅适合可信设备。"
-                : ""}每人最多 {LIMIT} 次决策，异常回复可能重试并产生额外费用。
+                : ""}每局最多 {LIMIT} 回合，异常回复会自动重试一次，重试可能产生额外费用。
             </p>
             {error && seats.every((s) => s.apiKey.trim()) && <p className="text-xs text-amber-300">{error}</p>}
             <button

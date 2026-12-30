@@ -60,6 +60,7 @@ export async function generate(options: Generation) {
   const protocol = protocolFor(account);
   const proxy = !directOnly && options.proxy;
   let failure: ModelError | undefined;
+  let received = false;
   // Keep provider errors separate from SDK exceptions, which can include a request body.
   const transport: typeof fetch = async (_url, init) => {
     signal?.throwIfAborted();
@@ -72,6 +73,7 @@ export async function generate(options: Generation) {
       if (directOnly || proxy || signal?.aborted || account.provider !== "openrouter") throw e;
       response = await sendRequest(account, init.body, true, signal);
     }
+    received = true;
     if (!response.ok) {
       const data = await response
         .clone()
@@ -124,10 +126,11 @@ export async function generate(options: Generation) {
     signal?.throwIfAborted();
     if (failure) throw failure;
     if (error instanceof ModelError) throw error;
+    if (received) throw new ModelError(name + " 返回了无法解析的响应，请确认模型与接口协议匹配");
     const hint =
       directOnly || account.provider === "custom"
         ? "请检查平台能否从浏览器直接访问"
         : "请检查模型和网络，或尝试站内代理";
-    throw new ModelError(name + " 网络或响应格式异常，" + hint);
+    throw new ModelError(name + " 无法完成请求，" + hint);
   }
 }
