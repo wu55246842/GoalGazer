@@ -1,4 +1,5 @@
-import { fastRouterEffort, accountIssue, type Account } from "./platforms";
+import { bubblePrompt, bubbleSequence, bubbleSituation, GeminiBudget } from "./bubble-plans";
+import { fastRouterEffort, geminiReasoning, accountIssue, type Account } from "./platforms";
 import { generate, ModelError } from "./generate";
 import type { DataConnection } from "peerjs";
 import { games, PLAN_MS, STEP_MS, type GameID } from "./duel-catalog";
@@ -20,15 +21,25 @@ type Pilot = {
   plan: number | null;
   calls: number;
   accepted: number;
+  source?: number;
+  reasoning?: number;
+  clipped: number;
   tokens: number;
   status: string;
   thinking: boolean;
 };
-type Measurement = { request: number; ms: number; tokens: number | null; breakdown?: string };
+type Measurement = {
+  request: number;
+  ms: number;
+  tokens: number | null;
+  tuning?: string;
+  breakdown?: string;
+};
 const pilot = (): Pilot => ({
   plan: null,
   calls: 0,
   accepted: 0,
+  clipped: 0,
   tokens: 0,
   status: "等待首条指令",
   thinking: false,
@@ -105,21 +116,16 @@ export function parsePlan(text: string, tactics: readonly string[]) {
 
 export function parseCommands(text: string, game: GameID, truncated = false) {
   const tactics = games[game].tactics;
-  // A closed pair is unambiguous even if the provider hits the cap at ']'.
-  // Never infer a command from an unfinished string, partial array or reasoning.
   if (game === "bubble") {
-    const pair = /^\[\s*(\d)\s*,\s*(\d)\s*\]$/.exec(cleanAnswer(text));
-    if (pair) {
-      const plans = [Number(pair[1]), Number(pair[2])];
-      return plans.every((p) => valid(p, tactics.length)) ? plans : null;
-    }
+    const plans = bubbleSequence(cleanAnswer(text));
+    if (plans) return plans;
   }
   if (truncated) return null;
   const plan = parsePlan(text, tactics);
   return plan === null ? null : [plan];
 }
 
-type FollowUp = { plan: number; round: number; request: number; burning: boolean };
+type FollowUp = { plans: number[]; round: number; request: number; burning: boolean };
 
 export class Match {
   private validPlan = (n: unknown): n is number => valid(n, games[this.game].tactics.length);
@@ -137,7 +143,10 @@ export class Match {
   private pendingPlans: (number | null)[] = [null, null];
   private started = [0, 0];
   private recovery = [false, false];
-  private plainText = [false, false];
+  private budgets = [new GeminiBudget(), new GeminiBudget()];
+  private recent: number[][] = [[], []];
+  private shortTimer?: ReturnType<typeof setTimeout>;
+  private shortUntil?: number;
   private followUps: (FollowUp | null)[] = [null, null];
   private previousScore = [0, 0];
   private running = [false, false];
@@ -239,7 +248,7 @@ export class Match {
       this.offline();
     }
   }
-  start(seats: Seat[]) {
+  start(seats: Seat[], short = false) {
     if (
       this.view.phase !== "idle" ||
       checkSeats(seats) ||
@@ -247,6 +256,10 @@ export class Match {
       (this.mode !== "local" && !this.view.connected)
     )
       return;
+    if (short && this.mode === "local") {
+      this.shortUntil = performance.now() + 35000;
+      this.shortTimer = setTimeout(() => this.end("短测结束 · 达到时间上限"), 35000);
+    }
     this.seats = seats;
     this.update({ phase: "ready" });
     this.send({ type: "ready" });
@@ -350,34 +363,42 @@ export class Match {
     if (this.queue.length <= 1 && (!guest || this.channel?.open))
       this.seats.forEach((seat, i) => {
         const side = this.me + i;
-        if (this.running[side] || this.view.elapsed < this.next[side]) return;
+        if (this.abort.signal.aborted || this.running[side] || this.view.elapsed < this.next[side]) return;
         const next = this.followUps[side];
         this.followUps[side] = null;
+        const follow = next?.plans[0];
         if (
           next &&
           next.round === board.round &&
           (next.burning || !board.burning) &&
-          (next.plan !== 1 || board.loot?.[side])
+          follow !== undefined &&
+          (follow !== 1 || board.loot?.[side])
         ) {
           this.previousScore[side] = board.scores[side];
-          this.pendingPlans[side] = next.plan;
+          if (next.plans.length > 1) this.followUps[side] = { ...next, plans: next.plans.slice(1) };
+          this.pendingPlans[side] = follow;
+          this.recordOrder(side, follow);
           this.next[side] = this.view.elapsed + PLAN_MS;
           this.change(
             side,
             { status: "模型续招" },
-            "执行" + games[this.game].tactics[next.plan] + "（来自 #" + next.request + "）",
+            "执行" + games[this.game].tactics[follow] + "（来自 #" + next.request + "）",
           );
-          if (guest) this.send({ type: "plan", plan: next.plan });
+          if (guest) this.send({ type: "plan", plan: follow });
         } else void this.decide(side, seat, board);
       });
   }
 
-  private measurement(side: number, tokens: number | null, breakdown?: string): Measurement {
+  private recordOrder(side: number, plan: number) {
+    this.recent[side] = [...this.recent[side].slice(-4), plan];
+  }
+  private measurement(side: number, tokens: number | null, breakdown?: string, tuning?: string): Measurement {
     return {
       request: this.view.pilots[side].calls,
       ms: Math.round(performance.now() - this.started[side]),
       tokens,
       breakdown,
+      tuning,
     };
   }
   private cancelPending(reason: string) {
@@ -388,6 +409,12 @@ export class Match {
   }
 
   private async decide(side: number, account: Seat, board: Board, retry = false) {
+    if (this.abort.signal.aborted) return;
+    if (
+      this.shortUntil !== undefined &&
+      (performance.now() >= this.shortUntil || this.view.pilots[side].calls >= 2)
+    )
+      return this.end("短测结束 · 达到测试上限");
     const opening = this.view.phase === "opening";
     this.running[side] = true;
     this.next[side] = this.view.elapsed + PLAN_MS;
@@ -397,14 +424,18 @@ export class Match {
     const signal = AbortSignal.any([this.requests.signal, timeout]);
     const meta = games[this.game];
     const bubble = this.game === "bubble";
+    const reasoning = geminiReasoning(account);
     const effort = account.provider === "openrouter" && fastRouterEffort(account.model);
-    const gemini = !!effort && /^~?google\/gemini-/i.test(account.model.trim());
-    const structured = bubble && gemini && !this.plainText[side];
     const compact = account.provider === "deepseek" || effort === "none";
-    // Only the very next attempt may borrow headroom. Never ratchet up the rest of the match.
     const recovery = this.recovery[side];
     this.recovery[side] = false;
-    const limit = compact ? (recovery ? 32 : 16) : recovery ? 224 : gemini && effort === "low" ? 160 : 128;
+    const adaptive =
+      reasoning && "effort" in reasoning && reasoning.effort !== "none" ? reasoning.effort : undefined;
+    const budget = this.budgets[side];
+    const limit = adaptive ? budget.limit(adaptive) : compact ? (recovery ? 32 : 16) : recovery ? 224 : 128;
+    const tuning = reasoning
+      ? "请求推理 " + (reasoning.effort ?? reasoning.max_tokens) + " · 输出上限 " + limit
+      : undefined;
     const pilot = this.view.pilots[side];
     const stalled = !opening && board.scores[side] === this.previousScore[side];
     let breakdown: string | undefined;
@@ -421,15 +452,15 @@ export class Match {
         jsonMode: false,
         temperature: bubble ? 0.55 : 0.25,
         limit,
-        tacticChoices: structured ? meta.tactics.length : undefined,
+        routerReasoning: reasoning,
         system: bubble
-          ? "泡泡求生，选不同两招各6秒，只回数字数组[a,b]。0炸箱1拾物2追击3避险4封路5抢中"
+          ? bubblePrompt
           : meta.name +
             "。选取胜战术，只回一个数字。" +
             meta.tactics.map((label, i) => i + label).join(" ") +
             (retry ? " 严格仅输出0、1、2或3，不要解释。" : ""),
         text: bubble
-          ? board.hints[side] + (opening ? "" : " 上招" + pilot.plan + (stalled ? "未得分，换招" : ""))
+          ? bubbleSituation(board.hints[side], this.recent[side], stalled)
           : (board.round > 1 ? "加赛" + (board.round - 1) + " " : "") +
             meta.unit +
             "我" +
@@ -450,7 +481,20 @@ export class Match {
           answer.completionTokens +
           (answer.reasoningTokens === undefined ? "" : "（含推理 " + answer.reasoningTokens + "）");
       const plans = parseCommands(answer.rawText, this.game, answer.truncated);
-      if (!plans && !answer.refused && !recovery && (answer.truncated || !answer.rawText.trim()))
+      if (!answer.refused && adaptive)
+        budget.observe(
+          limit,
+          answer.completionTokens,
+          answer.reasoningTokens,
+          answer.truncated || !answer.rawText.trim(),
+        );
+      this.change(side, {
+        clipped: pilot.clipped + Number(answer.truncated),
+        ...(answer.reasoningTokens !== undefined
+          ? { reasoning: (pilot.reasoning ?? 0) + answer.reasoningTokens }
+          : {}),
+      });
+      if (!adaptive && !plans && !answer.refused && !recovery && (answer.truncated || !answer.rawText.trim()))
         this.recovery[side] = true;
       invalid = answer.refused
         ? "模型拒答"
@@ -462,16 +506,16 @@ export class Match {
               ? "战术格式错误"
               : "";
       if (invalid || !plans) throw Error();
-      const [plan, follow] = plans;
-      this.followUps[side] =
-        follow === undefined
-          ? null
-          : {
-              plan: follow,
-              round: board.round,
-              request: this.view.pilots[side].calls,
-              burning: !!board.burning,
-            };
+      const [plan, ...follow] = plans;
+      this.recordOrder(side, plan);
+      this.followUps[side] = !follow.length
+        ? null
+        : {
+            plans: follow,
+            round: board.round,
+            request: this.view.pilots[side].calls,
+            burning: !!board.burning,
+          };
       this.previousScore[side] = board.scores[side];
       this.pendingPlans[side] = plan;
       this.failures[side] = 0;
@@ -481,14 +525,14 @@ export class Match {
           thinking: false,
           status: "模型指挥",
           accepted: pilot.accepted + 1,
+          source: pilot.calls,
           tokens: pilot.tokens + (used ?? 0),
           ...(opening ? { plan } : {}),
         },
         "采用" +
-          meta.tactics[plan] +
-          (follow === undefined ? "" : " → " + meta.tactics[follow]) +
-          (answer.truncated ? "（触及上限，双招完整）" : ""),
-        this.measurement(side, used, breakdown),
+          plans.map((p) => meta.tactics[p]).join(" → ") +
+          (answer.truncated ? "（触及上限，指令完整）" : ""),
+        this.measurement(side, used, breakdown, tuning),
       );
       if (this.mode === "guest") this.send({ type: "plan", plan });
     } catch (error) {
@@ -500,10 +544,7 @@ export class Match {
           ? "HTTP " + code
           : invalid ||
             (error instanceof ModelError && error.message.includes("无法解析") ? "响应格式异常" : "请求失败");
-      // Some OpenRouter routes reject JSON Schema. Retry only this seat as plain text.
-      const fallback = structured && (code === 400 || code === 422);
-      if (fallback) this.plainText[side] = true;
-      const disable = !fallback && !!code && [400, 401, 402, 403, 404, 422].includes(code);
+      const disable = !!code && [400, 401, 402, 403, 404, 422].includes(code);
       const count = ++this.failures[side];
       this.next[side] = disable
         ? Infinity
@@ -527,7 +568,7 @@ export class Match {
           tokens: this.view.pilots[side].tokens + (used ?? 0),
         },
         notice,
-        this.measurement(side, used, breakdown),
+        this.measurement(side, used, breakdown, tuning),
       );
       if (opening && !retryOpening)
         return this.end("未开赛 · " + sides[side] + reason + "，请检查模型或密钥");
@@ -547,6 +588,7 @@ export class Match {
         this.channel.send({ type: "stop" });
       } catch {}
     }
+    clearTimeout(this.shortTimer);
     this.cancelPending("结束取消");
     this.abort.abort();
     this.port?.close();

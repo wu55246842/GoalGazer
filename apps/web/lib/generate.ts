@@ -25,7 +25,7 @@ type Generation = {
   image?: string | null;
   limit: number;
   fast?: boolean;
-  tacticChoices?: number;
+  routerReasoning?: { effort: string } | { max_tokens: number };
   temperature: number;
   jsonMode: boolean;
   proxy: boolean;
@@ -51,11 +51,7 @@ async function adapter(account: Account, transport: typeof fetch): Promise<Langu
     }
     default: {
       const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
-      return createOpenAICompatible({
-        ...options,
-        name: account.provider,
-        supportsStructuredOutputs: account.provider === "openrouter",
-      }).chatModel(model);
+      return createOpenAICompatible({ ...options, name: account.provider }).chatModel(model);
     }
   }
 }
@@ -117,31 +113,19 @@ export async function generate(options: Generation) {
         ? { providerOptions: { openai: { store: false } } }
         : options.fast && account.provider === "deepseek"
           ? { providerOptions: { deepseek: { thinking: { type: "disabled" } } } }
-          : effort
-            ? { providerOptions: { openrouter: { reasoning: { effort } } } }
-            : {}),
+          : options.routerReasoning && account.provider === "openrouter"
+            ? {
+                providerOptions: {
+                  openrouter: { reasoning: options.routerReasoning, provider: { require_parameters: true } },
+                },
+              }
+            : effort
+              ? { providerOptions: { openrouter: { reasoning: { effort } } } }
+              : {}),
       ...(protocol === "chat" && !["moonshotai", "moonshotai-cn"].includes(account.provider)
         ? { temperature: options.temperature }
         : {}),
-      ...(options.tacticChoices
-        ? {
-            responseFormat: {
-              type: "json" as const,
-              name: "tactics",
-              schema: {
-                type: "array" as const,
-                items: {
-                  type: "integer" as const,
-                  enum: Array.from({ length: options.tacticChoices }, (_, i) => i),
-                },
-                minItems: 2,
-                maxItems: 2,
-              },
-            },
-          }
-        : options.jsonMode && protocol !== "anthropic"
-          ? { responseFormat: { type: "json" } }
-          : {}),
+      ...(options.jsonMode && protocol !== "anthropic" ? { responseFormat: { type: "json" } } : {}),
     });
     if (failure) throw failure;
     const raw = result.response?.body as

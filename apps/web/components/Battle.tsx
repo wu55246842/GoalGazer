@@ -196,6 +196,7 @@ function Arena({
     source = sources[game];
   const [view, setView] = useState(initial);
   const [html, setHtml] = useState("");
+  const [short, setShort] = useState(false);
   const [copied, setCopied] = useState(false);
   const [seats, setSeats] = useState<Seat[]>(mode === "local" ? [defaultSeat, defaultSeat] : [defaultSeat]);
   const match = useRef<Match>();
@@ -245,7 +246,7 @@ function Arena({
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
-    fetch("/arcade/duel-" + game + ".json?v=rt4-" + source.ref, { signal: load.signal })
+    fetch("/arcade/duel-" + game + ".json?v=rt5-" + source.ref, { signal: load.signal })
       .then((res) => res.json())
       .then((file) => {
         if (file.ref !== source.ref || !file.html) throw new Error();
@@ -399,11 +400,14 @@ function Arena({
         {!active && !done && (
           <>
             <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
-              <h3 className="font-bold text-sky-200 text-sm">实时竞赛 · 不限时、不限步数</h3>
+              <h3 className="font-bold text-sky-200 text-sm">
+                {short ? "短测 · 有用量保护" : "实时竞赛 · 不限时、不限步数"}
+              </h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
-                {game === "bubble" && "模型可一次安排两招，局势变化时提前重选。"}
-                失败时沿用该方上次的模型指令。一直玩到分出胜负，可随时手动结束。
+                {game === "bubble" && "模型一次最多安排三招，局势变化时提前重选。"}
+                失败时沿用该方上次的模型指令。
+                {short ? "达到上限前可手动结束。" : "一直玩到分出胜负，可随时手动结束。"}
               </p>
             </div>
             <p className="text-xs leading-5 text-slate-400">
@@ -412,8 +416,15 @@ function Arena({
               {mode === "local" ? "蓝粉双方分别保存。" : "好友房只保存自己的配置。"}密钥直连所选平台。
             </p>
             <p className="text-xs leading-5 text-amber-300">
-              请求总数不限，长局会持续消耗 Token。首条指令异常最多重试一次，已发出的请求可能计费。
+              {!short && "请求总数不限，长局会持续消耗 Token。"}
+              首条指令异常最多重试一次，已发出的请求可能计费。
             </p>
+            {mode === "local" && game === "bubble" && (
+              <label className="flex items-center gap-2 text-xs text-slate-300">
+                <input type="checkbox" checked={short} onChange={(e) => setShort(e.target.checked)} />
+                短测 · 最多 35 秒，每方最多 2 次请求（含重试）
+              </label>
+            )}
             {error && seats.every((s) => s.apiKey.trim()) && (
               <p className="text-xs text-amber-300">{error}</p>
             )}
@@ -423,7 +434,7 @@ function Arena({
               onClick={() => {
                 onLock(true);
                 arena.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-                match.current?.start(seats);
+                match.current?.start(seats, short);
               }}
             >
               {mode === "local" ? "开始对战" : "确认准备"}
@@ -446,7 +457,11 @@ function Arena({
         {(phase === "opening" || phase === "playing" || done) && board && (
           <>
             <p className="text-xs text-slate-400">
-              {board.round > 1 ? "同时出局 · 加赛第 " + (board.round - 1) + " 场" : "不限时 · 不限步数"}
+              {board.round > 1
+                ? "同时出局 · 加赛第 " + (board.round - 1) + " 场"
+                : short
+                  ? "短测 · 最多 35 秒"
+                  : "不限时 · 不限步数"}
               　·　已进行 {board.turn} 步
             </p>
             {view.offline && (
@@ -486,6 +501,12 @@ function Arena({
                       </span>
                     )}
                   </div>
+                  {mine && (
+                    <div className="mt-1 text-slate-400">
+                      {pilot.source && "指令来自 #" + pilot.source + " · "}触及上限 {pilot.clipped} 次
+                      {pilot.reasoning !== undefined && " · 推理 " + pilot.reasoning}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -513,6 +534,7 @@ function Arena({
                       <div className="mt-1 font-mono text-slate-400">
                         #{entry.usage.request} · {entry.usage.ms} ms ·{" "}
                         {entry.usage.tokens === null ? "用量未回传" : "+" + entry.usage.tokens + " tokens"}
+                        {entry.usage.tuning && <div>{entry.usage.tuning}</div>}
                         {entry.usage.breakdown && <div>{entry.usage.breakdown}</div>}
                       </div>
                     )}

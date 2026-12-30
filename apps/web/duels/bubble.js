@@ -264,19 +264,21 @@ mount(async (round) => {
         burning,
         loot: paths.map((path) => path.item !== null),
         hints: players.map((p, i) => {
-          return (
-            "敌距" +
-            (paths[i].opponent ?? "隔断") +
-            " 邻箱" +
-            DIRS.filter(([u, v]) => arena.tileAt(p.x + u, p.y + v) === 2).length +
-            " 道具距" +
-            (paths[i].item ?? "无") +
-            " 射程" +
-            p.range +
-            (p.weapon ? " 武器" + p.weapon : "") +
-            (burning ? " 火圈收缩" : "") +
-            (d.has(key(p.x, p.y)) ? " 危险" : "")
-          );
+          const boxes = DIRS.filter(([u, v]) => arena.tileAt(p.x + u, p.y + v) === 2).length;
+          const center = Math.abs(p.x - (COLS - 1) / 2) + Math.abs(p.y - (ROWS - 1) / 2);
+          const { opponent, item } = paths[i];
+          return [
+            "foe" + (opponent ?? " blocked"),
+            "boxes" + boxes,
+            item === null ? "no loot" : "loot" + item,
+            "range" + p.range,
+            "center" + center,
+            p.weapon,
+            burning && "shrinking",
+            d.has(key(p.x, p.y)) && "danger",
+          ]
+            .filter(Boolean)
+            .join(" ");
         }),
         options: players.map(choices),
         scores: players.map((p) => p.score),

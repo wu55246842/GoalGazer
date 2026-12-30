@@ -20,6 +20,18 @@ export type Model = { id: string; name: string; vision?: boolean; free?: boolean
 
 // Reuse public capabilities from the model picker. No discovery requests on the match clock.
 const routerEfforts = new Map<string, string | null>();
+const budgetModels = new Set<string>();
+
+// Only request a numeric reasoning budget when the router explicitly advertises it.
+// Mandatory effort-only models can reject 'none' or silently map a budget to a level.
+export function geminiReasoning(account: Account) {
+  const id = account.model.trim().toLowerCase();
+  if (account.provider !== "openrouter" || !/^~?google\/gemini-/.test(id)) return;
+  const effort = fastRouterEffort(id);
+  if (effort === "none") return { effort } as const;
+  if (budgetModels.has(id) || budgetModels.has(id.split(":")[0])) return { max_tokens: 64 } as const;
+  if (effort) return { effort } as const;
+}
 export function fastRouterEffort(model: string) {
   const id = model.trim();
   if (routerEfforts.has(id)) return routerEfforts.get(id);
@@ -170,8 +182,10 @@ export async function listModels(account: Account, proxy: boolean, signal: Abort
       if (account.provider === "openrouter" && row.reasoning) {
         const levels = row.reasoning.supported_efforts;
         const order = row.reasoning.mandatory ? ["minimal", "low"] : ["none", "minimal", "low"];
-        if (Array.isArray(levels))
-          routerEfforts.set(id, order.find((level) => levels.includes(level)) ?? null);
+        if (row.reasoning.supports_max_tokens === true) budgetModels.add(id);
+        else budgetModels.delete(id);
+        if (levels === null || Array.isArray(levels))
+          routerEfforts.set(id, order.find((level) => levels === null || levels.includes(level)) ?? null);
       }
       models.push({
         id,
