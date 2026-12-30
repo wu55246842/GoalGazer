@@ -3,6 +3,8 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
+    "indexnow": "node scripts/notify-indexnow.mjs",
+    "social": "node scripts/social-cards.mjs",
     "games": "node scripts/build-games.mjs",
     "predev": "npm run games",
     "prebuild": "npm run games",

@@ -95,7 +95,7 @@ export function Navbar() {
           </nav>
         </details>
 
-        {pathname === "/battle" ? (
+        {(pathname === "/battle" || pathname.startsWith("/battle/")) ? (
           <Link href="/" className="text-sm font-semibold text-cyan-300">返回大厅</Link>
         ) : (
         <button

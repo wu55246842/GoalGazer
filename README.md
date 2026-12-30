@@ -110,6 +110,14 @@ npm run dev
 
 `npm run dev` 和 `npm run build` 会自动准备游戏依赖。首次需要联网获取固定版本的运行文件并校验 SHA-256，后续优先使用本机缓存。游戏运行期间无需访问 GitHub。Vercel 项目根目录为 `apps/web` 时使用 `npm run build`，保留 npm 生命周期脚本。
 
+## 搜索收录与 AI 问答
+
+正式域名为 https://goalgazer.xyz 。`apps/web/lib/discovery.ts` 从游戏目录和对战目录生成公开页面清单，供规范网址、分享卡片、JSON-LD、[站点地图](https://goalgazer.xyz/sitemap.xml) 和 [AI 文本目录](https://goalgazer.xyz/llms.txt) 共用。[新手指南](https://goalgazer.xyz/guide)、[模型目录](https://goalgazer.xyz/models) 和游戏页可在关闭 JavaScript 时阅读，问答与玩法提示也同步到 [全文](https://goalgazer.xyz/llms-full.txt)。搜索摘要与 AI 引用取决于各平台。
+
+- 新增游戏时在 `apps/web/lib/answers.ts` 添加对应 ID 的观战提示。在装有简体中文字体和 Playwright 浏览器的机器上进入 `apps/web`，运行 `npm run social` 重新生成分享图与图标并提交。执行 `npm run build` 和 `npm test -- discovery.spec.ts` 检查链接、网页源代码、抓取文件与移动端布局。
+- Google Search Console 和 Bing Webmaster Tools 的 HTML 标签验证可分别在 Vercel 生产环境添加 `GOOGLE_SITE_VERIFICATION` 和 `BING_SITE_VERIFICATION`，值仅填验证标签的公开 content 字段。重新部署并在对应平台验证后提交 `https://goalgazer.xyz/sitemap.xml`。Cloudflare 可能在源站规则前添加爬虫策略，以正式域名的 [robots.txt](https://goalgazer.xyz/robots.txt) 为准。
+- 首次上线或大批量修改公开内容后，可以在本地构建对应版本并在正式部署完成后运行一次 `npm run indexnow`。脚本核对正式站点与本地站点地图，仅通知 IndexNow 其中的公开页面。根目录下以 32 位十六进制命名的文本文件为公开的域名验证文件。预览部署与构建不触发提交。日常小改动只需通知变化的 URL，避免反复提交全站。
+
 ## 回归测试
 
 ```bash

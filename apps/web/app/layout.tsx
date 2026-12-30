@@ -1,29 +1,35 @@
 import { CATEGORIES, GAMES } from "@/lib/catalog";
+import Link from "next/link";
+import { brand, origin } from "@/lib/discovery";
+import { duelIds } from "@/lib/duel-catalog";
 import type { Metadata } from "next";
 import "./globals.css";
 import { AIProvider } from "@/components/AIProvider";
 import { Navbar } from "@/components/Navbar";
 
 export const metadata: Metadata = {
-  title: "AI Arcade — 多平台 LLM 全自动玩游戏网站",
-  description:
-    "选择游戏，选择平台和模型并填写 API Key，观看 LLM 大模型全自动游玩塔防、射击、回合挑战、体育竞速、模拟经营、桌面对战、逻辑解谜与街机游戏，实时展示战术理由与决策指令。",
+  metadataBase: new URL(origin),
+  applicationName: brand,
+  title: brand,
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "48x48" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : {},
+  },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN" className="dark">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
           href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Outfit:wght@600;700;800;900&display=swap"
           rel="stylesheet"
@@ -44,10 +50,19 @@ export default function RootLayout({
 
             <footer className="border-t border-slate-800/70 bg-[#050811]/80 py-6 mt-12">
               <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-slate-500">
+                <p>GoalGazer AI Arcade · 自备 API Key · 对战密钥不保存</p>
+                <nav aria-label="了解平台" className="flex flex-wrap justify-center gap-4 text-slate-300">
+                  <Link href="/guide">新手指南</Link>
+                  <Link href="/models">模型平台</Link>
+                  <Link href="/battle">对战大厅</Link>
+                  <a href="https://github.com/wu55246842/GoalGazer" target="_blank" rel="noreferrer">
+                    GitHub
+                  </a>
+                </nav>
                 <p>
-                  AI Arcade · 纯 LLM 自动游玩平台（自备 API Key · 对战密钥不保存）
+                  已收录 {CATEGORIES.length} 大游戏类型 · {GAMES.length} 款单人游戏 · {duelIds.length}{" "}
+                  款双人对战
                 </p>
-                <p>已收录 {CATEGORIES.length} 大游戏类型 · {GAMES.length} 款单人游戏 · 4 款双人对战</p>
               </div>
             </footer>
           </div>

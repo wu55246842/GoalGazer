@@ -1,12 +1,12 @@
-"use client";
-
 import React from "react";
 import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
 import Image from "next/image";
 import { CATEGORIES, GAMES, getGamesByCategory } from "@/lib/catalog";
-import { presets } from "@/lib/platforms";
-import { useAI } from "@/components/AIProvider";
+import { HomeSettings } from "@/components/HomeSettings";
+import { home, pageMetadata } from "@/lib/discovery";
+import { PageSchema } from "@/components/PageSchema";
+
 import {
   ArrowRight,
   Bot,
@@ -19,11 +19,12 @@ import {
   Zap,
 } from "lucide-react";
 
-export default function HomePage() {
-  const { config, hasApiKey, activeModel, setIsSettingsOpen } = useAI();
+export const metadata = pageMetadata(home);
 
+export default function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
+      <PageSchema page={home}/>
       {/* Hero Header */}
       <section className="text-center max-w-3xl mx-auto mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold text-sky-300 mb-5">
@@ -32,52 +33,17 @@ export default function HomePage() {
         </div>
 
         <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]">
-          选择游戏类型
+          GoalGazer AI Arcade
           <span className="block bg-gradient-to-r from-sky-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent mt-1">
-            让 AI 大模型替你通关
+            让大模型自动玩游戏
           </span>
         </h1>
 
         <p className="mt-5 text-sm sm:text-base text-slate-400 leading-relaxed">
-          无需手动键鼠操作。选择游戏、模型平台和模型，再填入对应的{" "}
-          <span className="text-sky-300 font-medium">API Key</span>，观看 AI 分析战局、下达指令，由游戏引擎实时执行。
+          {home.description}
         </p>
 
-        {/* Quick AI Status Bar */}
-        <div className="mt-7 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/75 px-4 py-3 backdrop-blur">
-          {hasApiKey ? (
-            <>
-              <span className="inline-flex min-w-0 flex-wrap justify-center items-center gap-2 text-xs text-emerald-300 font-medium">
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                {presets[config.provider].name} 已配置
-                <code className="max-w-full break-all rounded bg-slate-800 px-2 py-0.5 font-mono text-sky-300">
-                  {activeModel}
-                </code>
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-semibold text-slate-200 hover:bg-slate-700 transition"
-              >
-                切换模型 / 修改配置
-              </button>
-            </>
-          ) : (
-            <>
-              <span className="inline-flex items-center gap-2 text-xs text-amber-200">
-                <KeyRound className="h-4 w-4 text-amber-400" />
-                尚未配置 API Key（进入游戏前或游戏内均可配置）
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsSettingsOpen(true)}
-                className="rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-md shadow-sky-500/20 hover:brightness-110 transition"
-              >
-                立即配置 API Key
-              </button>
-            </>
-          )}
-        </div>
+        <HomeSettings />
       </section>
 
       <Link href="/battle" className="group mb-8 flex items-center gap-4 rounded-2xl border border-cyan-400/25 bg-gradient-to-r from-cyan-500/10 via-indigo-500/15 to-pink-500/10 p-5 transition hover:border-cyan-300/65 sm:px-7">
@@ -236,6 +202,10 @@ export default function HomePage() {
         </div>
       </section>
 
+      <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold text-sky-300">
+        <Link href="/guide">新手指南与常见问题 →</Link>
+        <Link href="/models">支持哪些模型平台？ →</Link>
+      </div>
       {/* How AI Autonomous Play Works */}
       <section className="rounded-3xl border border-slate-800/80 bg-[#0b1122]/90 p-6 sm:p-8">
         <h2 className="font-display text-lg font-bold text-white mb-5 flex items-center gap-2">

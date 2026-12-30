@@ -17,6 +17,14 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { categoryPages, pageMetadata, pageAt } from "@/lib/discovery";
+import { PageSchema } from "@/components/PageSchema";
+export function generateMetadata({params}:{params:{slug:string}}) {
+  const page=categoryPages.find(p=>p.path==="/category/"+params.slug);
+  if(!page) notFound();
+  return pageMetadata(page);
+}
+
 export function generateStaticParams() {
   return CATEGORIES.map((c) => ({ slug: c.slug }));
 }
@@ -36,6 +44,7 @@ export default function CategoryPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+      <PageSchema page={pageAt("/category/"+category.slug)}/>
       {/* Breadcrumb & Category Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div className="flex items-center gap-2 text-xs text-slate-400">

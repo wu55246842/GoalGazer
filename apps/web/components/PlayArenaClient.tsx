@@ -283,9 +283,9 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             返回{category?.name ?? "列表"}
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-          <span className="font-display text-sm font-bold text-white">
+          <h1 className="font-display text-base font-bold text-white">
             {game.cnName}
-          </span>
+          </h1>
           <span className="rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-purple-200 inline-flex items-center gap-1">
             <Bot className="h-3 w-3" />
             仅 AI 自动游玩
@@ -503,7 +503,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
         </div>
 
         {/* RIGHT: AI Autopilot Console (4 cols) */}
-        <div className={`flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-[#0d1426] overflow-hidden shadow-2xl ${embedded ? "lg:sticky lg:top-20" : "xl:col-span-4"}`}>
+        <div data-nosnippet="" className={`flex min-w-0 flex-col rounded-2xl border border-slate-800 bg-[#0d1426] overflow-hidden shadow-2xl ${embedded ? "lg:sticky lg:top-20" : "xl:col-span-4"}`}>
           {/* Console Header */}
           <div className="border-b border-slate-800 bg-gradient-to-r from-sky-500/10 via-purple-500/10 to-transparent px-5 py-4">
             <div className="flex items-center justify-between">

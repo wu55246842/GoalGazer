@@ -225,7 +225,7 @@ export const GAMES: GameDefinition[] = [
     cnName: "荒原哨站 · 肉鸽卡牌塔防",
     tagline: "原版无尽防御 · 单塔自动开火 · 升级三选一",
     description:
-      "守住荒原上的最后一道防线。哨塔自动索敌，击杀敌人获得经验。每次升级时，所选模型 根据当前装甲、火力和已有模块选择强化，组合弹幕、元素与生存能力。",
+      "守住荒原上的最后一道防线。哨塔自动索敌，击杀敌人获得经验。每次升级时，所选模型根据当前装甲、火力和已有模块选择强化，组合弹幕、元素与生存能力。",
     sourceRepo: "CNSleepybear/tower-defense-roguelike-afk",
     sourceUrl: "https://github.com/CNSleepybear/tower-defense-roguelike-afk",
     techInspiration: "原版 HTML5 Canvas · AI 自动选卡",
@@ -246,14 +246,14 @@ export const GAMES: GameDefinition[] = [
     cnName: "Cordon · 警戒线 3D FPS",
     tagline: "第一人称3D程序化走廊 · 战术雷达 · 多枪械清剿",
     description:
-      "灵感源自原生程序化 3D FPS 项目 Cordon。内置 60FPS 第一人称 3D 射线投射渲染器与程序化金属设施，AI 通过实时空间感知操控走位、瞄准、切换突击步枪/霰弹枪/狙击枪清剿敌军。",
+      "灵感源自原生程序化 3D FPS 项目 Cordon。采用第一人称 3D 射线投射渲染场景，AI 通过实时空间感知操控走位、瞄准、切换突击步枪/霰弹枪/狙击枪清剿敌军。",
     sourceRepo: "chaxus/cordon",
     sourceUrl: "https://github.com/chaxus/cordon",
     techInspiration: "程序化第一人称 3D 射线投射 FPS",
     difficulty: "硬核",
     accentHex: "#38bdf8",
     secondaryHex: "#f43f5e",
-    features: ["60FPS 3D 第一人称视角", "程序化掩体走廊与雷达", "步枪/霰弹/狙击三枪切换", "AI 自动索敌与战术换弹"],
+    features: ["3D 第一人称视角", "程序化掩体走廊与雷达", "步枪/霰弹/狙击三枪切换", "AI 自动索敌与战术换弹"],
     aiCapabilities: ["ENGAGE_TARGET", "STRAFE_AND_FIRE", "RETREAT_AND_RELOAD", "SWITCH_WEAPON", "SEEK_PICKUP"],
   },
   {
