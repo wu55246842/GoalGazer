@@ -97,13 +97,18 @@ function ProfileControls({
   seat,
   side,
   edit,
+  short,
+  onSearching,
 }: {
+  short: boolean;
+  onSearching: (pending: boolean) => void;
   slot: Profile;
   seat: Seat;
   side: string;
   edit: (fields: Partial<Seat>) => void;
 }) {
   const [state, setState] = useState<"loading" | "saved" | "empty" | "changed" | "busy" | "error">("loading");
+  const saved = useRef<Seat | null>(null);
   const latest = useRef({ seat, edit });
   latest.current = { seat, edit };
   useEffect(() => {
@@ -115,6 +120,7 @@ function ProfileControls({
         if (!account) return setState("empty");
         // Never overwrite input already edited while storage was opening.
         if (latest.current.seat !== original) return setState("changed");
+        saved.current = account;
         latest.current.edit(account);
         setState("saved");
       })
@@ -125,21 +131,74 @@ function ProfileControls({
       disposed = true;
     };
   }, [slot]);
+  useEffect(() => {
+    if (state !== "saved" || short) return;
+    let disposed = false;
+    // Refresh a previously saved model when returning from a different tab.
+    // Never replace a local edit or import a new secret on focus.
+    const refresh = async () => {
+      const original = latest.current.seat;
+      try {
+        const account = await loadProfile(slot);
+        if (disposed || latest.current.seat !== original) return;
+        if (!account || !sameCredentials(account)) {
+          saved.current = null;
+          latest.current.edit(defaultSeat);
+          setState(account ? "changed" : "empty");
+        } else if (account.model !== original.model) {
+          saved.current = account;
+          latest.current.edit({ model: account.model });
+        }
+      } catch {
+        if (!disposed) setState("error");
+      }
+    };
+    window.addEventListener("focus", refresh);
+    return () => {
+      disposed = true;
+      window.removeEventListener("focus", refresh);
+    };
+  }, [slot, state, short]);
   const busy = state === "loading" || state === "busy";
-  async function persist(remove: boolean) {
+  async function persist(remove: boolean, target = seat) {
     setState("busy");
     try {
       if (remove) {
         await forgetProfile(slot);
+        saved.current = null;
         if (latest.current.seat === seat) edit(defaultSeat);
         setState("empty");
       } else {
-        await saveProfile(slot, seat);
-        setState(latest.current.seat === seat ? "saved" : "changed");
+        await saveProfile(slot, target);
+        saved.current = target;
+        setState(
+          sameCredentials(latest.current.seat) && latest.current.seat.model === target.model
+            ? "saved"
+            : "changed",
+        );
       }
     } catch {
       setState("error");
     }
+  }
+  function sameCredentials(value: Seat) {
+    const original = saved.current;
+    return (
+      original &&
+      original.provider === value.provider &&
+      original.baseURL === value.baseURL &&
+      original.customProtocol === value.customProtocol &&
+      original.apiKey === value.apiKey
+    );
+  }
+  function rememberModel(model: string) {
+    // Only a model edit on an already opted-in account can be saved automatically.
+    if (short || busy || !sameCredentials(seat) || !model.trim() || model === saved.current?.model) return;
+    void persist(false, { ...seat, model });
+  }
+  function pick(model: string) {
+    changeAccount({ model });
+    rememberModel(model);
   }
   const lite = "google/gemini-3.1-flash-lite";
   const reasoning = geminiReasoning(seat);
@@ -150,7 +209,22 @@ function ProfileControls({
   const exists = state === "changed" || state === "saved" || state === "error";
   return (
     <>
-      <ModelFields account={seat} side={side} onChange={changeAccount} />
+      <ModelFields
+        account={seat}
+        side={side}
+        onChange={changeAccount}
+        onPick={pick}
+        onSearching={onSearching}
+        onCommitModel={() => rememberModel(seat.model)}
+      />
+      <p className="break-all text-xs text-sky-200">
+        {side}将请求 <code>{seat.model.trim() || "未选择"}</code>
+      </p>
+      {sameCredentials(seat) && (
+        <p className="text-xs text-slate-400">
+          {short ? "短测切换型号不自动保存。" : "新选择的型号会自动保存在本机。"}
+        </p>
+      )}
       {reasoning && (
         <div className="text-xs leading-5 text-slate-400">
           {reasoning.effort === "none" ? (
@@ -164,7 +238,7 @@ function ProfileControls({
                 <button
                   type="button"
                   className="text-sky-300 underline underline-offset-2"
-                  onClick={() => changeAccount({ model: lite })}
+                  onClick={() => pick(lite)}
                 >
                   改用 Gemini 3.1 Flash Lite 并请求关闭推理
                 </button>
@@ -173,7 +247,7 @@ function ProfileControls({
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div data-profile-action className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
           type="button"
           aria-label={side + "保存到本机"}
@@ -186,6 +260,7 @@ function ProfileControls({
         {exists && (
           <button
             type="button"
+            disabled={busy}
             aria-label={side + "清除本机配置"}
             className="py-2 text-rose-300"
             onClick={() => void persist(true)}
@@ -217,6 +292,8 @@ function Arena({
     source = sources[game];
   const [view, setView] = useState(initial);
   const [html, setHtml] = useState("");
+  const [firstSearch, setFirstSearch] = useState(false);
+  const [secondSearch, setSecondSearch] = useState(false);
   const [short, setShort] = useState(false);
   const [copied, setCopied] = useState(false);
   const [seats, setSeats] = useState<Seat[]>(mode === "local" ? [defaultSeat, defaultSeat] : [defaultSeat]);
@@ -226,7 +303,9 @@ function Arena({
   const done = phase === "done",
     active = phase === "ready" || phase === "opening" || phase === "playing";
   const elapsed = Math.floor(view.elapsed / 1000);
-  const error = checkSeats(seats);
+  const settling = done && view.pilots.some((p) => p.thinking);
+  const error =
+    firstSearch || secondSearch ? "请先选中搜索结果，或收起列表保留当前型号。" : checkSeats(seats);
   const waiting = mode !== "local" && !connected;
   const status = done
     ? view.message
@@ -260,10 +339,10 @@ function Arena({
       if (next.phase === "done") {
         setSeats([]);
 
-        onLock(false);
+        onLock(next.pilots.some((p) => p.thinking));
       }
     }));
-    const leave = () => session.end("已离开对局");
+    const leave = () => session.leave();
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
@@ -413,6 +492,8 @@ function Arena({
                   slot={mode === "local" ? (i === 0 ? "blue" : "pink") : "online"}
                   seat={seat}
                   side={sides[side]}
+                  short={short}
+                  onSearching={i === 0 ? setFirstSearch : setSecondSearch}
                   edit={(patch) => edit(i, patch)}
                 />
               </fieldset>
@@ -471,8 +552,12 @@ function Arena({
           </button>
         )}
         {done && (
-          <button className={primary} onClick={() => change(game, mode === "host" ? "host" : "local")}>
-            {mode === "host" ? "创建新房间" : "返回同屏准备"}
+          <button
+            disabled={settling}
+            className={primary}
+            onClick={() => change(game, mode === "host" ? "host" : "local")}
+          >
+            {settling ? "结算中 · 等待用量回执" : mode === "host" ? "创建新房间" : "返回同屏准备"}
           </button>
         )}
         {(phase === "opening" || phase === "playing" || done) && board && (
@@ -504,6 +589,18 @@ function Arena({
                       {pilot.plan === null ? "尚无指令" : meta.tactics[pilot.plan]}
                     </span>
                   </div>
+                  {mine && pilot.requested && (
+                    <div className="mt-2 space-y-1 break-all font-mono text-slate-300">
+                      <div>请求 {pilot.requested}</div>
+                      <div>
+                        {pilot.reported
+                          ? "平台回传 " + pilot.reported
+                          : pilot.thinking
+                            ? "等待平台回执"
+                            : "平台未回传型号"}
+                      </div>
+                    </div>
+                  )}
                   <div className="mt-2 flex flex-wrap justify-between gap-1 text-slate-300">
                     <span
                       className={
@@ -511,14 +608,17 @@ function Arena({
                       }
                     >
                       {pilot.thinking
-                        ? phase === "opening"
-                          ? "请求首条战术中"
-                          : "分析中 · 持续行动"
+                        ? done
+                          ? "结算中"
+                          : phase === "opening"
+                            ? "请求首条战术中"
+                            : "分析中 · 持续行动"
                         : pilot.status}
                     </span>
                     {mine && (
                       <span className="tabular-nums">
-                        {pilot.calls} 次 · 有效 {pilot.accepted} · {pilot.tokens} tokens
+                        {pilot.calls} 次 · 有效 {pilot.accepted} · {pilot.missing > 0 && "已确认 "}
+                        {pilot.tokens} tokens
                       </span>
                     )}
                   </div>
@@ -526,6 +626,12 @@ function Arena({
                     <div className="mt-1 text-slate-400">
                       {pilot.source && "指令来自 #" + pilot.source + " · "}触及上限 {pilot.clipped} 次
                       {pilot.reasoning !== undefined && " · 推理 " + pilot.reasoning}
+                      {pilot.missing > 0 && (
+                        <div className="text-amber-300">用量未回传 {pilot.missing} 笔，实际用量可能更高</div>
+                      )}
+                      {pilot.unexpectedReasoning && (
+                        <div className="text-amber-300">已请求关闭推理，平台仍报告了推理 Token。</div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -555,6 +661,7 @@ function Arena({
                       <div className="mt-1 font-mono text-slate-400">
                         #{entry.usage.request} · {entry.usage.ms} ms ·{" "}
                         {entry.usage.tokens === null ? "用量未回传" : "+" + entry.usage.tokens + " tokens"}
+                        {entry.usage.model && <div className="break-all">{entry.usage.model}</div>}
                         {entry.usage.tuning && <div>{entry.usage.tuning}</div>}
                         {entry.usage.breakdown && <div>{entry.usage.breakdown}</div>}
                       </div>

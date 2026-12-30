@@ -31,6 +31,7 @@ test("泡泡竞技场 · OpenRouter 与直连并行首发，截断仅重试一�
     if (blue === 1)
       return r.fulfill({
         json: {
+          model: r.request().postDataJSON().model,
           choices: [{ finish_reason: "length", message: { content: "", reasoning: "1" } }],
           usage: { prompt_tokens: 84, completion_tokens: 128, total_tokens: 212 },
         },
@@ -38,6 +39,7 @@ test("泡泡竞技场 · OpenRouter 与直连并行首发，截断仅重试一�
     if (blue === 2) await release;
     await r.fulfill({
       json: {
+        model: r.request().postDataJSON().model,
         choices: [{ finish_reason: "stop", message: { content: '```json\n{"plan":"0"}\n```' } }],
         usage: { total_tokens: 64 },
       },

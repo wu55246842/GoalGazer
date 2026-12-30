@@ -29,8 +29,24 @@ function loadCatalog() {
     }));
 }
 
-type Props = { account: Account; onChange: (patch: Partial<Account>) => void; side?: string; proxy?: boolean };
-export function ModelFields({ account, onChange, side = "", proxy = false }: Props) {
+type Props = {
+  onPick?: (model: string) => void;
+  onSearching?: (pending: boolean) => void;
+  onCommitModel?: () => void;
+  account: Account;
+  onChange: (patch: Partial<Account>) => void;
+  side?: string;
+  proxy?: boolean;
+};
+export function ModelFields({
+  account,
+  onChange,
+  onPick,
+  onSearching,
+  onCommitModel,
+  side = "",
+  proxy = false,
+}: Props) {
   const id = useId();
   const { provider, apiKey, model, baseURL } = account;
   const [visible, setVisible] = useState(false);
@@ -91,6 +107,17 @@ export function ModelFields({ account, onChange, side = "", proxy = false }: Pro
   const models = live.length ? live : offline;
   const query = search?.trim().toLowerCase() || "";
   const filtered = models.filter((m) => (m.name + " " + m.id).toLowerCase().includes(query));
+  useEffect(() => {
+    onSearching?.(!!query);
+  }, [query, onSearching]);
+  useEffect(() => {
+    setSearch(null);
+  }, [model]);
+  function pick(id: string) {
+    if (onPick) onPick(id);
+    else onChange({ model: id });
+    setSearch(null);
+  }
   let destination = "";
   try {
     destination = new URL(endpoint(account)).host;
@@ -183,6 +210,9 @@ export function ModelFields({ account, onChange, side = "", proxy = false }: Pro
             spellCheck={false}
             className={input + " pr-12 font-mono"}
             value={model}
+            onBlur={(event) => {
+              if (!event.relatedTarget?.closest("[data-profile-action]")) onCommitModel?.();
+            }}
             placeholder="输入模型 ID 或从列表选择"
             onChange={(e) => {
               onChange({ model: e.target.value });
@@ -214,8 +244,15 @@ export function ModelFields({ account, onChange, side = "", proxy = false }: Pro
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setSearch(null);
+                  if (e.key === "Enter" && query && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    const match =
+                      filtered.find((m) => m.id.toLowerCase() === query) ??
+                      (filtered.length === 1 ? filtered[0] : undefined);
+                    if (match) pick(match.id);
+                  }
                 }}
-                placeholder="搜索名称或模型 ID"
+                placeholder="搜索后点击型号或按 Enter 确认"
                 className="min-w-0 flex-1 bg-transparent py-2 text-xs text-white outline-none"
               />
               <button type="button" onClick={() => setSearch(null)} className="text-xs text-sky-300">
@@ -227,10 +264,7 @@ export function ModelFields({ account, onChange, side = "", proxy = false }: Pro
                 <button
                   type="button"
                   key={m.id}
-                  onClick={() => {
-                    onChange({ model: m.id });
-                    setSearch(null);
-                  }}
+                  onClick={() => pick(m.id)}
                   className="flex w-full items-center gap-2 border-b border-slate-800 px-3 py-2 text-left text-xs hover:bg-slate-800"
                 >
                   <span className="min-w-0 flex-1 break-all text-slate-200">

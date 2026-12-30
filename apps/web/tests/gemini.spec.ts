@@ -52,6 +52,7 @@ test("回填 Gemini 低推理 · 按席位调节截断预算，双招独立执�
     const cut = blue && limits.length === 1;
     return r.fulfill({
       json: {
+        model: r.request().postDataJSON().model,
         choices: [
           {
             finish_reason: cut ? "length" : "stop",
@@ -130,6 +131,7 @@ test("三招按模型原序执行，续招不计费，下一单反馈实际历�
     } else pink++;
     return r.fulfill({
       json: {
+        model: r.request().postDataJSON().model,
         choices: [
           {
             finish_reason: "stop",
@@ -173,6 +175,7 @@ test("短测对双方限次，首条截断重试也占用预算，停机不产�
     const cut = !i && calls[i] === 1;
     return r.fulfill({
       json: {
+        model: r.request().postDataJSON().model,
         choices: [
           {
             finish_reason: cut ? "length" : "stop",
@@ -204,7 +207,10 @@ test("短测墙钟到时停止，不等待第三次付费请求", async ({ page 
     const i = Number(r.request().headers().authorization.slice(-1));
     calls[i]++;
     return r.fulfill({
-      json: { choices: [{ finish_reason: "stop", message: { content: i ? "BDT" : "HBD" } }] },
+      json: {
+        model: r.request().postDataJSON().model,
+        choices: [{ finish_reason: "stop", message: { content: i ? "BDT" : "HBD" } }],
+      },
     });
   });
   await page.goto("/battle/bubble");
@@ -232,7 +238,10 @@ test("仅手动选择时换到关闭推理的型号，跳过重复的续招且�
       expect(body.max_tokens).toBe(16);
     }
     return r.fulfill({
-      json: { choices: [{ finish_reason: "stop", message: { content: blue ? "BBC" : "DCH" } }] },
+      json: {
+        model: r.request().postDataJSON().model,
+        choices: [{ finish_reason: "stop", message: { content: blue ? "BBC" : "DCH" } }],
+      },
     });
   });
   await page.goto("/battle/bubble");

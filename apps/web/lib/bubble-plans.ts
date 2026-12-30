@@ -3,7 +3,40 @@ const alphabet = "BLHDTC";
 export const bubblePrompt =
   "Survive. Reply only 3 different letters (6s each). B bomb boxes L loot H hunt D dodge T trap C center";
 
+// Enable only after a format error, so normal turns keep the compact prompt.
+export const bubbleFormat = {
+  type: "json_schema",
+  json_schema: {
+    name: "tactics",
+    strict: true,
+    schema: {
+      type: "object",
+      properties: { plan: { type: "string", pattern: "^[BLHDTC]{3}$" } },
+      required: ["plan"],
+      additionalProperties: false,
+    },
+  },
+};
+
 export function bubbleSequence(clean: string) {
+  if (/^[\[{" ]/.test(clean)) {
+    try {
+      const data = JSON.parse(clean);
+      const value =
+        data && typeof data === "object" && !Array.isArray(data) && Object.keys(data).length === 1
+          ? data.plan
+          : data;
+      if (typeof value === "string") clean = value.trim();
+      else if (
+        Array.isArray(value) &&
+        value.length === 3 &&
+        value.every((c) => typeof c === "string" && /^[BLHDTC]$/i.test(c))
+      )
+        clean = value.join("");
+    } catch {
+      return null;
+    }
+  }
   // A complete three-letter code may hit the output cap on the final letter.
   // No prefix matching or scavenging individual letters from prose.
   if (/^[BLHDTC]{3}$/i.test(clean)) return [...clean.toUpperCase()].map((c) => alphabet.indexOf(c));
@@ -14,8 +47,9 @@ export function bubbleSequence(clean: string) {
       .slice(1)
       .filter((v) => v !== undefined)
       .map(Number);
-  if (/^[BLHDTC](?:\s*[,\s]\s*[BLHDTC]){2}$/i.test(clean))
-    return [...clean.toUpperCase().replace(/[,\s]/g, "")].map((c) => alphabet.indexOf(c));
+  const letters = clean.toUpperCase().split(/\s*(?:,|->|→|\s)\s*/);
+  if (letters.length === 3 && letters.every((c) => /^[BLHDTC]$/.test(c)))
+    return letters.map((c) => alphabet.indexOf(c));
   return null;
 }
 

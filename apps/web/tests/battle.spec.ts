@@ -29,6 +29,7 @@ async function mock(page: Page, game: GameID, expected: number[] = [0, 1]) {
     expect(body.max_tokens).toBeLessThanOrEqual(128);
     await route.fulfill({
       json: {
+        model: body.model,
         choices: [{ message: { content: String(i === 0 ? 2 : 0) }, finish_reason: "stop" }],
         usage: { total_tokens: 17 },
       },

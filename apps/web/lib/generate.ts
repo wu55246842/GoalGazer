@@ -18,13 +18,49 @@ export class ModelError extends Error {
   }
 }
 
+// Totals include reasoning. Never infer a missing counter as a zero.
+export type Receipt = {
+  model?: string;
+  total?: number;
+  input?: number;
+  output?: number;
+  reasoning?: number;
+};
+
+function count(value: unknown) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
+export function readReceipt(
+  model: unknown,
+  usage: Record<string, unknown> | undefined,
+  input?: number,
+  output?: number,
+): Receipt {
+  const details = usage?.completion_tokens_details as { reasoning_tokens?: unknown } | undefined;
+  input = count(usage?.prompt_tokens) ?? count(input);
+  output = count(usage?.completion_tokens) ?? count(output);
+  return {
+    model: typeof model === "string" && /^[\w.~/:+-]{1,200}$/.test(model) ? model : undefined,
+    input,
+    output,
+    reasoning: count(details?.reasoning_tokens ?? usage?.thoughtsTokenCount),
+    total:
+      count(usage?.total_tokens ?? usage?.totalTokenCount) ??
+      (input !== undefined && output !== undefined ? input + output : undefined),
+  };
+}
+
 type Generation = {
+  onReceipt?: (receipt: Receipt) => void;
+  beforeSend?: () => void;
   account: Account;
   system: string;
   text: string;
   image?: string | null;
   limit: number;
   fast?: boolean;
+  routerFormat?: Record<string, import("@ai-sdk/provider").JSONValue>;
   routerReasoning?: { effort: string } | { max_tokens: number };
   temperature: number;
   jsonMode: boolean;
@@ -76,6 +112,12 @@ export async function generate(options: Generation) {
   const transport: typeof fetch = async (_url, init) => {
     signal?.throwIfAborted();
     if (typeof init?.body !== "string") throw new ModelError("请求格式无效");
+    if (directOnly && account.provider === "openrouter") {
+      const body = JSON.parse(init.body);
+      if (body.model !== account.model.trim() || body.models || body.route)
+        throw new ModelError("请求模型不一致");
+    }
+    options.beforeSend?.();
     let response: Response;
     try {
       response = await sendRequest(account, init.body, proxy, signal);
@@ -85,6 +127,14 @@ export async function generate(options: Generation) {
       response = await sendRequest(account, init.body, true, signal);
     }
     received = true;
+    // A billed response can fail SDK validation (e.g. missing choices).
+    if (options.onReceipt && account.provider === "openrouter") {
+      const data = await response
+        .clone()
+        .json()
+        .catch(() => null);
+      options.onReceipt(readReceipt(data?.model, data?.usage));
+    }
     if (!response.ok) {
       const data = await response
         .clone()
@@ -116,13 +166,19 @@ export async function generate(options: Generation) {
           : options.routerReasoning && account.provider === "openrouter"
             ? {
                 providerOptions: {
-                  openrouter: { reasoning: options.routerReasoning, provider: { require_parameters: true } },
+                  openrouter: {
+                    reasoning: options.routerReasoning,
+                    provider: { require_parameters: true },
+                    ...(options.routerFormat ? { response_format: options.routerFormat } : {}),
+                  },
                 },
               }
             : effort
               ? { providerOptions: { openrouter: { reasoning: { effort } } } }
               : {}),
-      ...(protocol === "chat" && !["moonshotai", "moonshotai-cn"].includes(account.provider)
+      ...(protocol === "chat" &&
+      !(directOnly && account.provider === "openrouter" && /^openai\/gpt-5/.test(account.model.trim())) &&
+      !["moonshotai", "moonshotai-cn"].includes(account.provider)
         ? { temperature: options.temperature }
         : {}),
       ...(options.jsonMode && protocol !== "anthropic" ? { responseFormat: { type: "json" } } : {}),
@@ -131,6 +187,15 @@ export async function generate(options: Generation) {
     const raw = result.response?.body as
       | { error?: unknown; choices?: { error?: unknown; message?: { refusal?: unknown } }[] }
       | undefined;
+    if (options.onReceipt && account.provider !== "openrouter")
+      options.onReceipt(
+        readReceipt(
+          result.response?.modelId,
+          result.usage.raw,
+          result.usage.inputTokens.total,
+          result.usage.outputTokens.total,
+        ),
+      );
     if (raw?.error || raw?.choices?.[0]?.error || result.finishReason.unified === "error")
       throw new ModelError(name + " 未返回可用结果");
     const promptTokens = result.usage.inputTokens.total ?? 0;

@@ -39,10 +39,11 @@ export function fastRouterEffort(model: string) {
   // effort for known text models, without guessing for new/unknown variants.
   const base = id.toLowerCase().split(":")[0];
   if (routerEfforts.has(base)) return routerEfforts.get(base);
+  if (/^openai\/gpt-5\.4-mini(?:-\d{4}-?\d{2}-?\d{2})?$/.test(base)) return "none";
   if (/^deepseek\/deepseek-v4(?:[.-]|$)/.test(base)) return "none";
   const gemini = /^~?google\/gemini-(.+)$/.exec(base)?.[1];
   if (!gemini) return null;
-  if (/^(3-flash-preview|3\.1-flash-lite)$/.test(gemini)) return "none";
+  if (/^(3-flash-preview|3\.1-flash-lite(?:-\d{4}-?\d{2}-?\d{2})?)$/.test(gemini)) return "none";
   if (/^(3\.5-flash(-lite)?|3\.6-flash|flash-latest|helium(-latest)?)$/.test(gemini)) return "minimal";
   if (
     /^(3\.[78]-flash|3\.1-pro-preview(-customtools)?|4-(carbon|neon|argon|hydrogen)|(carbon|neon|pro)-latest)$/.test(
