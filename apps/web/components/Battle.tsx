@@ -245,7 +245,7 @@ function Arena({
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
-    fetch("/arcade/duel-" + game + ".json?v=rt3-" + source.ref, { signal: load.signal })
+    fetch("/arcade/duel-" + game + ".json?v=rt4-" + source.ref, { signal: load.signal })
       .then((res) => res.json())
       .then((file) => {
         if (file.ref !== source.ref || !file.html) throw new Error();
@@ -401,7 +401,8 @@ function Arena({
             <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
               <h3 className="font-bold text-sky-200 text-sm">实时竞赛 · 不限时、不限步数</h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
-                双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新，
+                双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
+                {game === "bubble" && "模型可一次安排两招，局势变化时提前重选。"}
                 失败时沿用该方上次的模型指令。一直玩到分出胜负，可随时手动结束。
               </p>
             </div>
@@ -512,6 +513,7 @@ function Arena({
                       <div className="mt-1 font-mono text-slate-400">
                         #{entry.usage.request} · {entry.usage.ms} ms ·{" "}
                         {entry.usage.tokens === null ? "用量未回传" : "+" + entry.usage.tokens + " tokens"}
+                        {entry.usage.breakdown && <div>{entry.usage.breakdown}</div>}
                       </div>
                     )}
                   </div>

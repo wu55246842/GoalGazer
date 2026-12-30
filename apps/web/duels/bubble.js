@@ -134,7 +134,30 @@ mount(async (round) => {
     return options.sort((a, b) => b.priority - a.priority)[0]?.dir;
   }
 
+  // Observe safe paths without consuming the engine's seeded route RNG.
+  function distances(p, enemy, danger) {
+    const queue = [{ x: p.x, y: p.y, n: 0 }];
+    const seen = new Set([key(p.x, p.y)]);
+    let item = null,
+      opponent = null;
+    for (const { x, y, n } of queue) {
+      if (item === null && arena.items.has(key(x, y))) item = n;
+      if (x === enemy.x && y === enemy.y) opponent = n;
+      if (item !== null && opponent !== null) break;
+      for (const [dx, dy] of DIRS) {
+        const a = x + dx,
+          b = y + dy,
+          k = key(a, b);
+        if (seen.has(k) || arena.tileAt(a, b) !== 0 || arena.bombAt(a, b) || danger.has(k)) continue;
+        seen.add(k);
+        queue.push({ x: a, y: b, n: n + 1 });
+      }
+    }
+    return { item, opponent };
+  }
+
   return {
+    planCount: 6,
     frames: 8,
     frameMs: 25,
     steer(side, plan, step) {
@@ -155,15 +178,31 @@ mount(async (round) => {
       }
       const pickup = (x, y) => arena.items.has(key(x, y));
       const chase = (x, y) => dist(x, y) <= 1;
+      const center = (x, y) => Math.abs(x - (COLS - 1) / 2) + Math.abs(y - (ROWS - 1) / 2) <= 1;
+      const choke = (x, y) =>
+        dist(x, y) <= 3 && DIRS.filter(([dx, dy]) => !arena.tileAt(x + dx, y + dy)).length === 2;
+      // Intercept at a narrow passage or hold the interior. Clear crates only
+      // if the preferred position cannot be reached or the enemy is in range.
+      const inRange = dist(p.x, p.y) <= p.range + 1;
+      if (plan >= 4 && !inRange) {
+        const goal = plan === 4 ? choke : center;
+        if (plan === 5 && goal(p.x, p.y)) return 4;
+        if (!goal(p.x, p.y)) {
+          const move = arena.route(p, goal, danger)?.[0];
+          if (directions.includes(move) && safe(...next(move))) return move;
+        }
+      }
       const targets = [
         [nearBox, pickup, chase],
         [pickup, nearBox, chase],
         [chase, pickup, nearBox],
         [pickup, nearBox, chase],
+        [choke, chase, nearBox],
+        [center, nearBox, pickup],
       ][plan];
       const loot = directions.find((i) => pickup(...next(i)) && safe(...next(i)));
       if (loot !== undefined && (plan === 1 || plan === 3)) return loot;
-      const attack = dist(p.x, p.y) <= p.range + 1;
+      const attack = inRange || (plan === 4 && choke(p.x, p.y));
       if (9 in legal && (plan !== 3 || step % 4 === 0)) {
         const weapon = p.weapon;
         if (weapon && !["mine", "gas"].includes(weapon)) {
@@ -219,19 +258,19 @@ mount(async (round) => {
       arena.update(0, 25, true);
     },
     snapshot() {
+      const d = hazards();
+      const paths = players.map((p, i) => distances(p, players[1 - i], d));
       return {
+        burning,
+        loot: paths.map((path) => path.item !== null),
         hints: players.map((p, i) => {
-          const d = hazards();
-          const nearest = Math.min(
-            ...[...arena.items.values()].map((q) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y)),
-          );
           return (
             "敌距" +
-            (Math.abs(p.x - players[1 - i].x) + Math.abs(p.y - players[1 - i].y)) +
+            (paths[i].opponent ?? "隔断") +
             " 邻箱" +
             DIRS.filter(([u, v]) => arena.tileAt(p.x + u, p.y + v) === 2).length +
             " 道具距" +
-            (Number.isFinite(nearest) ? nearest : "无") +
+            (paths[i].item ?? "无") +
             " 射程" +
             p.range +
             (p.weapon ? " 武器" + p.weapon : "") +

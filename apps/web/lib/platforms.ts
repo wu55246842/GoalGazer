@@ -23,8 +23,22 @@ const routerEfforts = new Map<string, string | null>();
 export function fastRouterEffort(model: string) {
   const id = model.trim();
   if (routerEfforts.has(id)) return routerEfforts.get(id);
-  // The bundled offline catalog and manually entered IDs do not have effort metadata.
-  return /^deepseek\/deepseek-v4(?:[.:-]|$)/i.test(id) ? "none" : null;
+  // Saved seats and typed IDs skip model discovery. Mirror the lowest supported
+  // effort for known text models, without guessing for new/unknown variants.
+  const base = id.toLowerCase().split(":")[0];
+  if (routerEfforts.has(base)) return routerEfforts.get(base);
+  if (/^deepseek\/deepseek-v4(?:[.-]|$)/.test(base)) return "none";
+  const gemini = /^~?google\/gemini-(.+)$/.exec(base)?.[1];
+  if (!gemini) return null;
+  if (/^(3-flash-preview|3\.1-flash-lite)$/.test(gemini)) return "none";
+  if (/^(3\.5-flash(-lite)?|3\.6-flash|flash-latest|helium(-latest)?)$/.test(gemini)) return "minimal";
+  if (
+    /^(3\.[78]-flash|3\.1-pro-preview(-customtools)?|4-(carbon|neon|argon|hydrogen)|(carbon|neon|pro)-latest)$/.test(
+      gemini,
+    )
+  )
+    return "low";
+  return null;
 }
 
 export function isProvider(id: unknown): id is Provider {

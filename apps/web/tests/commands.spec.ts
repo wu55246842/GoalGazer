@@ -26,7 +26,7 @@ test("泡泡竞技场 · OpenRouter 与直连并行首发，截断仅重试一�
     expect(body.model).toBe(model);
     expect(body.reasoning).toEqual({ effort: "none" });
     expect(body.thinking).toBeUndefined();
-    expect(body.max_tokens).toBe(blue === 0 ? 16 : 128);
+    expect(body.max_tokens).toBe(blue === 1 ? 32 : 16);
     blue++;
     if (blue === 1)
       return r.fulfill({

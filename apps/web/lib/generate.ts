@@ -25,6 +25,7 @@ type Generation = {
   image?: string | null;
   limit: number;
   fast?: boolean;
+  tacticChoices?: number;
   temperature: number;
   jsonMode: boolean;
   proxy: boolean;
@@ -50,7 +51,11 @@ async function adapter(account: Account, transport: typeof fetch): Promise<Langu
     }
     default: {
       const { createOpenAICompatible } = await import("@ai-sdk/openai-compatible");
-      return createOpenAICompatible({ ...options, name: account.provider }).chatModel(model);
+      return createOpenAICompatible({
+        ...options,
+        name: account.provider,
+        supportsStructuredOutputs: account.provider === "openrouter",
+      }).chatModel(model);
     }
   }
 }
@@ -118,7 +123,25 @@ export async function generate(options: Generation) {
       ...(protocol === "chat" && !["moonshotai", "moonshotai-cn"].includes(account.provider)
         ? { temperature: options.temperature }
         : {}),
-      ...(options.jsonMode && protocol !== "anthropic" ? { responseFormat: { type: "json" } } : {}),
+      ...(options.tacticChoices
+        ? {
+            responseFormat: {
+              type: "json" as const,
+              name: "tactics",
+              schema: {
+                type: "array" as const,
+                items: {
+                  type: "integer" as const,
+                  enum: Array.from({ length: options.tacticChoices }, (_, i) => i),
+                },
+                minItems: 2,
+                maxItems: 2,
+              },
+            },
+          }
+        : options.jsonMode && protocol !== "anthropic"
+          ? { responseFormat: { type: "json" } }
+          : {}),
     });
     if (failure) throw failure;
     const raw = result.response?.body as
@@ -128,6 +151,8 @@ export async function generate(options: Generation) {
       throw new ModelError(name + " 未返回可用结果");
     const promptTokens = result.usage.inputTokens.total ?? 0;
     const completionTokens = result.usage.outputTokens.total ?? 0;
+    const details = result.usage.raw?.completion_tokens_details as { reasoning_tokens?: number } | undefined;
+    const reasoning = details?.reasoning_tokens ?? result.usage.raw?.thoughtsTokenCount;
     const reported = result.usage.raw?.total_tokens ?? result.usage.raw?.totalTokenCount;
     return {
       model: result.response?.modelId || account.model,
@@ -136,6 +161,7 @@ export async function generate(options: Generation) {
       refused: result.finishReason.unified === "content-filter" || !!raw?.choices?.[0]?.message?.refusal,
       promptTokens,
       completionTokens,
+      reasoningTokens: typeof reasoning === "number" ? reasoning : undefined,
       totalTokens: typeof reported === "number" ? reported : promptTokens + completionTokens,
     };
   } catch (error) {

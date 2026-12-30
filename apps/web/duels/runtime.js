@@ -26,7 +26,7 @@ export function mount(create) {
             data.turn !== turn ||
             !Array.isArray(data.plans) ||
             data.plans.length !== 2 ||
-            !data.plans.every((n) => Number.isInteger(n) && n >= 0 && n < 4)
+            !data.plans.every((n) => Number.isInteger(n) && n >= 0 && n < (game.planCount ?? 4))
           )
             return fail();
           busy = true;
