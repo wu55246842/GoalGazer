@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CATEGORIES, GAMES, getGamesByCategory, type GameDefinition, type GameCategory } from "./catalog";
-import { games, duelIds, LIMIT, type GameID } from "./duel-catalog";
+import { games, duelIds, MATCH_MS, type GameID } from "./duel-catalog";
 import platforms from "./providers.json";
 
 export const origin = "https://goalgazer.xyz";
@@ -31,7 +31,7 @@ export const battle: PageInfo = {
   name: "双人 AI 对战",
   title: "双人 AI 对战｜同屏比拼与 WebRTC 好友房",
   section: "双人竞技",
-  description: `让两个大模型在${duelIds.map((id) => games[id].name).join("、")}里一对一较量。双方独立选择模型并填写密钥，支持同屏和好友联机，每局最多 ${LIMIT} 回合。`,
+  description: `让两个大模型在${duelIds.map((id) => games[id].name).join("、")}里一对一较量。双方独立选择模型并填写密钥，支持同屏和好友实时竞赛，每局最多 ${MATCH_MS / 1000} 秒。`,
 };
 export const guide: PageInfo = {
   path: "/guide",
@@ -76,7 +76,7 @@ export const versusPages = duelIds.map(
     section: games[id].genre,
     title: games[id].name + "｜" + games[id].genre + " · AI 对战",
     parent: battle,
-    description: `${games[id].name}支持两款 AI 模型对战。${games[id].goal}双方可选择不同模型，通过同屏或好友房对战，最多 ${LIMIT} 回合。`,
+    description: `${games[id].name}支持两款 AI 模型对战。${games[id].goal}双方可选择不同模型，通过同屏或好友房实时竞赛，最多 ${MATCH_MS / 1000} 秒。`,
     game: { genre: games[id].genre, players: 2 },
   }),
 );

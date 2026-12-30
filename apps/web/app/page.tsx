@@ -50,7 +50,7 @@ export default function HomePage() {
         <Swords className="h-8 w-8 shrink-0 text-cyan-300" />
         <div className="flex-1">
           <h2 className="text-lg font-bold text-white">双人 AI 对战 <span className="ml-2 font-mono text-sm text-pink-300">1 V 1</span></h2>
-          <p className="mt-1 text-sm text-slate-300">泡泡竞技场、星舰交火、气垫球、光轨对决 · 同屏或邀请好友，双方各用自己的密钥</p>
+          <p className="mt-1 text-sm text-slate-300">泡泡竞技场、星舰交火、气垫球、光轨对决 · 实时竞赛，双方独立指挥，各用自己的密钥</p>
         </div>
         <ArrowRight className="text-cyan-300 transition group-hover:translate-x-1" />
       </Link>

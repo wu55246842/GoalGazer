@@ -7,42 +7,73 @@ export function mount(create) {
     const fail = () => port.postMessage({ error: true });
     try {
       const game = await create();
+      let nextFrame = 0;
       let turn = 0,
         busy = false,
         state;
       function present() {
         game.draw?.();
         state = game.snapshot();
-        port.postMessage({ turn, ...state });
+        const { options, ...display } = state;
+        port.postMessage({ turn, ...display });
       }
       port.onmessage = ({ data }) => {
-        if (
-          busy ||
-          state.finished ||
-          data.turn !== turn ||
-          !Array.isArray(data.moves) ||
-          data.moves.length !== 2 ||
-          !data.moves.every((move, i) => Number.isInteger(move) && Object.hasOwn(state.options[i], move))
-        )
-          return fail();
-        busy = true;
-        let frame = 0;
-        function tick() {
-          try {
-            game.advance(data.moves, frame++);
-            if (frame < game.frames && !game.finished) {
-              game.draw?.();
-              setTimeout(tick, 16);
-            } else {
-              busy = false;
-              turn++;
-              present();
+        try {
+          if (
+            busy ||
+            state.finished ||
+            data.turn !== turn ||
+            !Array.isArray(data.plans) ||
+            data.plans.length !== 2 ||
+            !data.plans.every((n) => Number.isInteger(n) && n >= 0 && n < 4)
+          )
+            return fail();
+          busy = true;
+          // Steering is a pure local simulation step. Inference never owns this clock.
+          const moves = data.plans.map((plan, side) => game.steer(side, plan, turn));
+          if (!moves.every((move, i) => Number.isInteger(move) && Object.hasOwn(state.options[i], move)))
+            return fail();
+          let frame = 0;
+          const dt = game.frameMs ?? 1000 / 60;
+          const now = performance.now();
+          if (!nextFrame || nextFrame < now - 250) nextFrame = now;
+          function tick() {
+            try {
+              // A delayed spectator replays all physics frames, omitting only redundant paints.
+              do {
+                game.advance(moves, frame++);
+                nextFrame += dt;
+              } while (
+                frame < game.frames &&
+                !game.finished &&
+                (data.catchUp || nextFrame <= performance.now())
+              );
+              if (data.catchUp) nextFrame = performance.now();
+              if (frame < game.frames && !game.finished) {
+                game.draw?.();
+                setTimeout(tick, Math.max(0, nextFrame - performance.now()));
+              } else {
+                busy = false;
+                turn++;
+                setTimeout(
+                  () => {
+                    try {
+                      present();
+                    } catch {
+                      fail();
+                    }
+                  },
+                  game.finished ? 0 : Math.max(0, nextFrame - performance.now()),
+                );
+              }
+            } catch {
+              fail();
             }
-          } catch {
-            fail();
           }
+          tick();
+        } catch {
+          fail();
         }
-        tick();
       };
       present();
     } catch {

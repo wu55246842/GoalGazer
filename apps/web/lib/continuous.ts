@@ -27,4 +27,3 @@ export class Recovery {
     return timeout ? "超时" : code ? "HTTP " + code : error instanceof ModelError ? "请求失败" : invalid;
   }
 }
-export const duelWait = 5000;

@@ -149,13 +149,15 @@ test("两名玩家使用不同平台直接对战", async ({ page }) => {
       expect(req.headers()[i ? "x-api-key" : "x-goog-api-key"]).toBe(apiKey + i);
       expect(req.postData()).not.toContain(apiKey);
       calls[i]++;
-      return r.fulfill({ json: reply(id, JSON.stringify({ action: "PLAY", move: i ? 0 : 1 })) });
+      return r.fulfill({ json: reply(id, i ? "0" : "1") });
     });
   }
   await page.getByRole("button", { name: "开始对战" }).click();
-  await expect(page.getByRole("status")).toHaveText("对局结束 · 蓝方获胜", { timeout: 15000 });
-  expect(calls).toEqual([4, 4]);
-  await expect(page.getByText(/60 tokens/)).toHaveCount(2);
+  await expect(page.getByRole("status")).toHaveText("实时竞赛中");
+  await expect(page.getByText(/15 tokens/)).toHaveCount(2);
+  await expect(page.getByText("采用切断路线")).toBeVisible();
+  await page.getByText("结束对局").click();
+  expect(calls).toEqual([1,1]);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(apiKey);
 });
 

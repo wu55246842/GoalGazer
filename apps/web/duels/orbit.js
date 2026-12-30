@@ -1,5 +1,5 @@
 import Game from "upstream/game.js";
-import { mount, ids, xy, colors, ctx, disc, floor, winner, stroke } from "./runtime";
+import { mount, ids, colors, ctx, disc, floor, winner, stroke } from "./runtime";
 
 mount(() => {
   const game = new Game();
@@ -31,7 +31,27 @@ mount(() => {
     "追瞄",
   ];
   return {
-    frames: 30,
+    frames: 15,
+    steer(side, plan, step) {
+      const me = players[side],
+        other = players[1 - side];
+      const x = other.x - me.x,
+        y = other.y - me.y,
+        d = Math.hypot(x, y);
+      const aim = Math.round((Math.atan2(x, -y) * 8) / Math.PI);
+      const sign = (Math.floor(step / 6) + side) % 2 ? 1 : -1;
+      const nearWall = Math.min(me.x, me.y, 3000 - me.x, 3000 - me.y) < 140;
+      if (nearWall) return (Math.round((Math.atan2(1500 - me.x, me.y - 1500) * 8) / Math.PI) + 16) % 16;
+      if (plan === 1) return 16;
+      if (plan === 3 && d < 680 && step % 3 !== 0) return (aim + 24) % 16;
+      if (
+        plan === 2 &&
+        game.bullets.some((b) => b.parentID !== me.id && Math.hypot(b.x - me.x, b.y - me.y) < 390)
+      )
+        return (aim + sign * 4 + 16) % 16;
+      if ((step + side) % 3 === 0 || d > 950) return 16;
+      return (aim + sign * (plan === 0 ? 4 : 2) + 16) % 16;
+    },
     get finished() {
       return players.some((p) => p.hp <= 0);
     },
@@ -48,12 +68,15 @@ mount(() => {
     snapshot() {
       const scores = players.map((p) => p.hp);
       return {
-        rules:
-          "3000方形地图，右下为正，每回合沿选定方向飞行200，自动射击两次，每发10伤害，弹速是机速2倍。16为持续追瞄对方，其余为固定方向。剩余生命高者胜。",
-        board: {
-          players: players.map(xy),
-          bullets: game.bullets.map((b) => [b.parentID, ...xy(b), Math.round((b.direction * 180) / Math.PI)]),
-        },
+        hints: players.map(
+          (p, i) =>
+            "敌距" +
+            Math.round(Math.hypot(p.x - players[1 - i].x, p.y - players[1 - i].y)) +
+            " 附近敌弹" +
+            game.bullets.filter((b) => b.parentID !== p.id && Math.hypot(b.x - p.x, b.y - p.y) < 500).length +
+            " 距墙" +
+            Math.round(Math.min(p.x, p.y, 3000 - p.x, 3000 - p.y)),
+        ),
         options: [headings, headings],
         scores,
         finished: this.finished,

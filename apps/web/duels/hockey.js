@@ -23,9 +23,25 @@ mount(() => {
   }
   let state = serve(1);
   let scored = false;
+  let rest = 0,
+    anchor = [600, 350],
+    serves = 0;
   const trail = [];
   return {
-    frames: 24,
+    frames: 12,
+    steer(side, plan, step) {
+      const x = side ? 1200 - state.puckX : state.puckX;
+      const vx = side ? -state.puckVx : state.puckVx;
+      const y = state.puckY;
+      if (x < 105 && (y < 110 || y > 590)) return 0;
+      if (x < 230) return 1;
+      if (x < 625 && Math.hypot(vx, state.puckVy) < 145) return 1;
+      if (plan === 0 && step % 14 < 4 && x < 600) return 1;
+      if (plan === 1) return x < 670 ? 1 : y < 350 ? 4 : 5;
+      if (plan === 2) return vx < 0 ? 6 : x < 520 ? 1 : 0;
+      if (plan === 3) return x < 560 ? 1 : y < 350 ? 4 : 5;
+      return vx < 0 ? (y < 260 ? 2 : y > 440 ? 3 : 6) : x < 400 ? 1 : 0;
+    },
     get finished() {
       return scores.includes(2);
     },
@@ -53,9 +69,24 @@ mount(() => {
       trail.push([x, y]);
       if (trail.length > 12) trail.shift();
       Object.assign(state, simulateRink(state, 1 / 60));
+      // Release a puck pinned against the rail. A dead puck restarts at centre without a point.
+      if (Math.hypot(state.puckX - anchor[0], state.puckY - anchor[1]) > 42) {
+        anchor = [state.puckX, state.puckY];
+        rest = 0;
+      }
+      if (!state.goal && ++rest >= 90) {
+        rest = 0;
+        serves++;
+        state = serve(serves % 2 ? -1 : 1);
+        state.puckVy = 160 + ((serves * 137) % 330);
+        if (serves % 3) state.puckVy *= -1;
+        trail.length = 0;
+        scored = true;
+      }
       if (state.goal) {
         const scorer = Number(state.goal === "left");
         scores[scorer]++;
+        rest = 0;
         state = serve(scorer ? 1 : -1);
         scored = true;
         trail.length = 0;
@@ -64,9 +95,15 @@ mount(() => {
     snapshot() {
       const { puckX: x, puckY: y, puckVx: vx, puckVy: vy } = state;
       return {
-        rules:
-          "球桌1200×700，右下为正。蓝方守左侧，粉方守右侧，门在y=190到510。球拍不能过半场。每步0.4秒。进对方球门得分，先得2分获胜。",
-        board: { players: ids.map((id) => xy(state.paddles[id])), puck: [x, y, vx, vy].map(Math.round) },
+        hints: ids.map(
+          (id, i) =>
+            "我守" +
+            (i ? "右" : "左") +
+            " 球桌1200x700 球x,y,vx,vy=" +
+            [x, y, vx, vy].map(Math.round) +
+            " 我方球拍" +
+            xy(state.paddles[id]),
+        ),
         options: [options, options],
         scores,
         winner: winner(scores),

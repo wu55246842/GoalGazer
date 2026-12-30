@@ -33,7 +33,36 @@ mount(() => {
     return { ...p, dir, nextX: p.x + dx, nextY: p.y + dy };
   }
   return {
-    frames: 14,
+    frames: 15,
+    steer(side, plan) {
+      const p = riders[side],
+        other = riders[1 - side];
+      // Estimate reachable free space before committing to a corridor.
+      function score(m) {
+        const { nextX: x, nextY: y } = preview(p, m);
+        const first = cell(x, y);
+        if (first === null || occupied[first]) return -Infinity;
+        const queue = [[x, y]],
+          seen = new Set([first]);
+        for (const [a, b] of queue) {
+          for (const [dx, dy] of dirs) {
+            const id = cell(a + dx, b + dy);
+            if (id !== null && !occupied[id] && !seen.has(id)) {
+              seen.add(id);
+              queue.push([a + dx, b + dy]);
+            }
+          }
+        }
+        const dist = (Math.abs(x - other.x) + Math.abs(y - other.y)) / 50;
+        const room = dirs.filter(
+          ([dx, dy]) => cell(x + dx, y + dy) !== null && !occupied[cell(x + dx, y + dy)],
+        ).length;
+        const bias = plan === 1 ? -dist * 2 : plan === 0 ? room * 3 : m === (plan === 2 ? 0 : 2) ? 3 : 0;
+        return seen.size + bias + (m === 1 ? 2 : 0) - (dist === 1 ? 8 : 0);
+      }
+      const order = side ? [1, 2, 0] : [1, 0, 2];
+      return order.map((m) => [m, score(m)]).sort((a, b) => b[1] - a[1])[0][0];
+    },
     get finished() {
       return dead.some(Boolean);
     },
@@ -66,9 +95,17 @@ mount(() => {
         }),
       );
       return {
-        rules:
-          "24×14格，左上[0,0]右下[23,13]。每次相对当前朝向转弯并前进一格。撞墙、光轨或迎头相撞即淘汰。设法围堵对手并活下来。",
-        board: riders.map((p) => ({ dir: "上右下左"[p.dir], path: p.path.map(grid) })),
+        hints: riders.map(
+          (p, i) =>
+            "24x14 我" +
+            grid([p.x, p.y]) +
+            "朝" +
+            "上右下左"[p.dir] +
+            " 敌" +
+            grid([riders[1 - i].x, riders[1 - i].y]) +
+            " 附近可走" +
+            options[i].filter((s) => !s.includes("撞毁")).join("/"),
+        ),
         scores: riders.map((p) => p.path.length - 1),
         options,
         finished: this.finished,

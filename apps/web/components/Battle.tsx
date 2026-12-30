@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bomb, Crosshair, Disc3, ExternalLink, LockKeyhole, Swords, Waypoints } from "lucide-react";
-import { games, GameID, initial, Match, Mode, Seat, sides, LIMIT, checkSeats } from "@/lib/duel";
+import { games, GameID, initial, Match, Mode, Seat, sides, checkSeats } from "@/lib/duel";
 import sources from "@/lib/duels.json";
 import { ModelFields } from "@/components/ModelFields";
-import { newAccount, presets } from "@/lib/platforms";
+import { MATCH_MS, MAX_CALLS, PLAN_MS } from "@/lib/duel-catalog";
+import { newAccount } from "@/lib/platforms";
 
 const icons = { bubble: Bomb, orbit: Crosshair, hockey: Disc3, trails: Waypoints };
 const colors = ["text-cyan-300", "text-pink-400"];
@@ -48,7 +49,7 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
           <Swords className="text-cyan-300" />
           {gameId ? games[gameId].name + " · 双人 AI 对战" : "双人 AI 对战"}
         </h1>
-        <p className="text-sm text-slate-400">1 V 1　·　双方独立选择平台、模型和密钥</p>
+        <p className="text-sm text-slate-400">实时 1 V 1　·　双方独立决策</p>
       </header>
       {gameId ? (
         <p className="mb-5 text-sm text-slate-300">
@@ -108,41 +109,35 @@ function Arena({
   const [html, setHtml] = useState("");
   const [copied, setCopied] = useState(false);
   const [seats, setSeats] = useState<Seat[]>(mode === "local" ? [defaultSeat, defaultSeat] : [defaultSeat]);
-  const [fast, setFast] = useState(true);
-  const [extended, setExtended] = useState<number[]>([]);
-  const [replacements, setReplacements] = useState<Record<number, Seat>>({});
   const match = useRef<Match>();
   const arena = useRef<HTMLElement>(null);
   const { phase, board, connected, invite, opponentReady } = view;
   const done = phase === "done",
-    paused = phase === "paused",
-    active = phase === "ready" || phase === "playing" || paused;
-  const retrySeats = seats.map((seat, i) => replacements[i] ?? seat);
-  const retryError = checkSeats(retrySeats);
+    active = phase === "ready" || phase === "playing";
+  const remaining = Math.ceil((MATCH_MS - view.elapsed) / 1000);
   const error = checkSeats(seats);
   const waiting = mode !== "local" && !connected;
-  const status =
-    done || paused
-      ? view.message
-      : phase === "loading"
-        ? "正在加载游戏"
-        : phase === "playing"
-          ? view.peerPaused
-            ? "对方正在处理调用失败，等待恢复"
-            : "双方 AI 对战中"
-          : phase === "ready"
-            ? "已就绪，等待对方确认"
-            : opponentReady
-              ? "对方已就绪"
-              : connected
-                ? "双方已连接"
-                : mode === "local"
-                  ? "等待开局"
-                  : invite
-                    ? "等待好友加入"
-                    : connectedByUser
-                      ? "正在连接房间"
-                      : "收到对战邀请";
+  const status = done
+    ? view.message
+    : phase === "loading"
+      ? "正在加载游戏"
+      : phase === "playing"
+        ? view.offline
+          ? "连接中断 · 本地续赛"
+          : "实时竞赛中"
+        : phase === "ready"
+          ? "已就绪，等待对方确认"
+          : opponentReady
+            ? "对方已就绪"
+            : connected
+              ? "双方已连接"
+              : mode === "local"
+                ? "等待开局"
+                : invite
+                  ? "等待好友加入"
+                  : connectedByUser
+                    ? "正在连接房间"
+                    : "收到对战邀请";
 
   useEffect(() => {
     let disposed = false;
@@ -151,7 +146,7 @@ function Arena({
       setView(next);
       if (next.phase === "done") {
         setSeats([]);
-        setReplacements({});
+
         onLock(false);
       }
     }));
@@ -159,7 +154,7 @@ function Arena({
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
-    fetch("/arcade/duel-" + game + ".json?v=" + source.ref, { signal: load.signal })
+    fetch("/arcade/duel-" + game + ".json?v=rt1-" + source.ref, { signal: load.signal })
       .then((res) => res.json())
       .then((file) => {
         if (file.ref !== source.ref || !file.html) throw new Error();
@@ -191,7 +186,10 @@ function Arena({
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 font-bold sm:px-6">
           <span className={colors[0]}>蓝方　{board?.scores[0] ?? "–"}</span>
           <div className="text-center font-mono text-xs text-slate-400">
-            {meta.unit} · 回合 {board?.turn ?? 0}/{LIMIT}
+            <span className="mr-2 text-xs">{meta.unit}</span>
+            <time className="font-mono text-base font-bold tabular-nums text-white">
+              00:{String(remaining).padStart(2, "0")}
+            </time>
           </div>
           <span className={colors[1] + " text-right"}>{board?.scores[1] ?? "–"}　粉方</span>
         </div>
@@ -215,7 +213,8 @@ function Arena({
         </div>
         <div className="space-y-2 p-4 text-sm leading-relaxed text-slate-300">
           <p>
-            {meta.goal} 回合用完后比较{meta.unit}，相同则平局。
+            {meta.goal} {game === "bubble" ? "存活者优先获胜。" : game === "hockey" ? "死球自动重发。" : ""}
+            时间到后比较{meta.unit}，相同则平局。
           </p>
           <p className="flex flex-wrap gap-3 text-xs text-slate-400">
             <a
@@ -251,91 +250,13 @@ function Arena({
           role="status"
           className={
             "rounded-lg border px-3 py-2 text-sm font-bold " +
-            (paused
+            (view.offline
               ? "border-amber-400/30 bg-amber-400/10 text-amber-200"
               : "border-sky-400/20 bg-sky-500/10 text-sky-200")
           }
         >
           {status}
         </p>
-        {paused && (
-          <>
-            {view.failures.map(({ side, reason, truncated }) => {
-              const i = side - Number(mode === "guest");
-              const seat = seats[i];
-              const draft = replacements[i];
-              return (
-                <div key={side} className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/40 p-3">
-                  <div className={"break-all text-xs font-semibold " + colors[side]}>
-                    {sides[side]} · {presets[seat.provider].name} · {seat.model}
-                  </div>
-                  <p className="text-sm leading-5 text-slate-200">{reason}</p>
-                  {truncated && !draft && (
-                    <label className="flex items-start gap-2 text-xs leading-5 text-slate-300">
-                      <input
-                        type="checkbox"
-                        className="mt-1 accent-sky-400"
-                        checked={extended.includes(side)}
-                        onChange={(e) =>
-                          setExtended(
-                            e.target.checked ? [...extended, side] : extended.filter((v) => v !== side),
-                          )
-                        }
-                      />
-                      仅这次提高输出上限至 4096 tokens，可能增加费用
-                    </label>
-                  )}
-                  <button
-                    type="button"
-                    className="text-xs font-semibold text-sky-300"
-                    onClick={() => {
-                      setExtended((prev) => prev.filter((v) => v !== side));
-                      setReplacements((prev) => {
-                        const next = { ...prev };
-                        if (draft) delete next[i];
-                        else next[i] = { ...seat, apiKey: "" };
-                        return next;
-                      });
-                    }}
-                  >
-                    {draft ? "取消修改，沿用原配置" : "修改" + sides[side] + "配置"}
-                  </button>
-                  {draft && (
-                    <>
-                      <p className="text-xs text-slate-400">修改时请重新填写密钥，原密钥不会显示。</p>
-                      <ModelFields
-                        account={draft}
-                        side={sides[side]}
-                        onChange={(patch) =>
-                          setReplacements((prev) => ({ ...prev, [i]: { ...prev[i], ...patch } }))
-                        }
-                      />
-                    </>
-                  )}
-                </div>
-              );
-            })}
-            <p className="text-xs leading-5 text-slate-300">
-              本回合还未执行。
-              {mode === "local" && view.failures.length === 1 ? "另一方的操作已保留，无需再次调用。" : ""}
-              {mode !== "local" ? "请在 3 分钟内恢复，好友房将保留本回合。" : ""}重试可能产生额外费用。
-            </p>
-            {retryError && <p className="text-xs text-amber-300">{retryError}</p>}
-            <button
-              type="button"
-              className={primary}
-              disabled={!!retryError}
-              onClick={() => {
-                setSeats(retrySeats);
-                setReplacements({});
-                match.current?.retry(retrySeats, extended);
-                setExtended([]);
-              }}
-            >
-              重试{view.failures.length === 1 ? sides[view.failures[0].side] : "双方"}并继续
-            </button>
-          </>
-        )}
         {mode === "guest" && !connectedByUser && !done && (
           <button className={primary} onClick={join}>
             加入好友房
@@ -383,26 +304,16 @@ function Arena({
         {!active && !done && (
           <>
             <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
-              <label className="flex cursor-pointer items-center gap-2 text-sm font-bold text-sky-200">
-                <input
-                  type="checkbox"
-                  className="accent-sky-400"
-                  checked={fast}
-                  onChange={(e) => setFast(e.target.checked)}
-                />
-                连续托管
-              </label>
+              <h3 className="font-bold text-sky-200 text-sm">实时竞赛 · {MATCH_MS / 1000} 秒</h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
-                {fast
-                  ? "每步最多等 5 秒。超时、截断或无效操作由本地策略接手，记录标注「本地」。连续失败会减少请求，密钥或权限错误时本局停用该接口。DeepSeek 直连关闭深度思考。"
-                  : "仅用模型决策。异常回复自动重试一次，仍失败将暂停等待处理。"}
+                两边独立更新战术，本地角色持续行动。每方每 {PLAN_MS / 1000} 秒最多请求一次，每局最多 {MAX_CALLS}{" "}
+                次。模型超时或出错时沿用当前战术。
               </p>
             </div>
             <p className="text-xs leading-5 text-slate-400">
               <LockKeyhole size={13} className="mr-1 inline text-emerald-300" />
-              密钥仅在本页内存中使用，直连所选平台。{mode === "local"
-                ? "同屏仅适合可信设备。"
-                : ""}每局最多 {LIMIT} 回合。已发出的请求可能计费，超时用量可能未回传。
+              密钥仅在本页内存中使用，直连所选平台。{mode === "local" ? "同屏仅适合可信设备。" : ""}
+              已发出的请求可能计费，超时用量可能未回传。
             </p>
             {error && seats.every((s) => s.apiKey.trim()) && <p className="text-xs text-amber-300">{error}</p>}
             <button
@@ -411,7 +322,7 @@ function Arena({
               onClick={() => {
                 onLock(true);
                 arena.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-                match.current?.start(seats, fast);
+                match.current?.start(seats);
               }}
             >
               {mode === "local" ? "开始对战" : "确认准备"}
@@ -428,42 +339,62 @@ function Arena({
             {mode === "host" ? "创建新房间" : "返回同屏准备"}
           </button>
         )}
-        {(active || done) && (
-          <div className="flex justify-between text-xs">
-            {sides.map((name, i) =>
-              mode === "local" || i === Number(mode === "guest") ? (
-                <span className={colors[i]} key={name}>
-                  {name} · {view.tokens[i]} tokens
-                </span>
-              ) : null,
-            )}
-          </div>
-        )}
-        {(active || done) && view.localCounts.some(Boolean) && (
-          <div className="space-y-1 rounded-lg bg-amber-400/10 p-2 text-xs leading-5 text-amber-200">
-            {sides.map(
-              (name, i) =>
-                view.localCounts[i] > 0 && (
-                  <p key={name}>
-                    {name}本地决策 {view.localCounts[i]} 次 · 最近 {view.notices[i]}
-                  </p>
-                ),
-            )}
-          </div>
-        )}
-        {!!view.log.length && (
-          <div className="border-t border-slate-700 pt-4 text-sm">
-            <h3 className="mb-2 font-bold">回合记录</h3>
-            <div className="max-h-60 space-y-2 overflow-auto">
-              {view.log.map(([a, b], i) => (
-                <div className="flex justify-between gap-2 text-xs" key={view.log.length - i}>
-                  <span className={colors[0]}>{a}</span>
-                  <span className="text-slate-500">#{view.log.length - i}</span>
-                  <span className={colors[1]}>{b}</span>
-                </div>
-              ))}
+        {(phase === "playing" || done) && board && (
+          <>
+            <div className="h-1 overflow-hidden rounded-full bg-slate-800">
+              <div
+                className="h-full bg-cyan-400 transition-all duration-300"
+                style={{ width: (1 - view.elapsed / MATCH_MS) * 100 + "%" }}
+              />
             </div>
-          </div>
+            {view.offline && (
+              <p className="text-xs leading-5 text-amber-300">
+                与好友失去同步，已停止模型请求。接下来的比分仅限本机。
+              </p>
+            )}
+            {view.pilots.map((pilot, i) => {
+              const mine = mode === "local" || i === Number(mode === "guest");
+              return (
+                <div
+                  key={sides[i]}
+                  className="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-xs"
+                  aria-label={sides[i] + "指挥台"}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className={colors[i]}>{sides[i]}</strong>
+                    <span className="font-bold text-sm">{meta.tactics[pilot.plan]}</span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap justify-between gap-1 text-slate-300">
+                    <span
+                      className={
+                        pilot.thinking ? "text-cyan-300" : pilot.status.includes("·") ? "text-amber-300" : ""
+                      }
+                    >
+                      {pilot.thinking ? "分析中 · 持续行动" : pilot.status}
+                    </span>
+                    {mine && (
+                      <span className="tabular-nums">
+                        {pilot.calls}/{MAX_CALLS} 次 · {pilot.tokens} tokens
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="border-t border-slate-700 pt-3">
+              <h3 className="mb-2 font-semibold text-sm">战术动态</h3>
+              <div className="max-h-44 space-y-2 overflow-auto text-xs">
+                {view.log.map((entry, i) => (
+                  <div className="flex gap-2" key={view.log.length - i}>
+                    <span className="text-slate-500 tabular-nums">{(entry.time / 1000).toFixed(1)}s</span>
+                    <span className={colors[entry.side]}>{sides[entry.side]}</span>
+                    <span className="text-slate-300">{entry.text}</span>
+                  </div>
+                ))}
+                <p className="text-slate-400">0.0s　双方启动本地战术</p>
+              </div>
+            </div>
+          </>
         )}
       </aside>
     </div>

@@ -1,51 +1,36 @@
 import { accountIssue, type Account } from "./platforms";
-import { localMove } from "./duel-moves";
-import { Recovery, duelWait } from "./continuous";
-import { ModelError } from "./generate";
-import { DecisionError, DEFAULT_CONFIG, requestAIDecision } from "./ai";
+import { generate, ModelError } from "./generate";
 import type { DataConnection } from "peerjs";
-
-import { LIMIT, type GameID } from "./duel-catalog";
-export { games, LIMIT, type GameID } from "./duel-catalog";
+import { games, MATCH_MS, PLAN_MS, MAX_CALLS, STEP_MS, type GameID } from "./duel-catalog";
+export { games, type GameID } from "./duel-catalog";
 export type Mode = "local" | "host" | "guest";
 export type Seat = Account;
-export type Phase = "loading" | "idle" | "ready" | "playing" | "paused" | "done";
-export type Board = {
-  turn: number;
-  rules: string;
-  board: unknown;
-  scores: number[];
-  options: Record<number, string>[];
-  finished: boolean;
-  winner: number;
-};
 export const sides = ["蓝方", "粉方"];
+type Board = { turn: number; scores: number[]; hints: string[]; finished: boolean; winner: number };
+type Pilot = { plan: number; calls: number; tokens: number; status: string; thinking: boolean };
+const pilot = (): Pilot => ({ plan: 0, calls: 0, tokens: 0, status: "本地起步", thinking: false });
 export type Report = {
-  phase: Phase;
+  phase: "loading" | "idle" | "ready" | "playing" | "done";
   connected: boolean;
   invite: string;
   opponentReady: boolean;
-  peerPaused: boolean;
-  failures: { side: number; reason: string; truncated: boolean }[];
-  board?: Board;
+  offline: boolean;
   message: string;
-  tokens: number[];
-  log: string[][];
-  localCounts: number[];
-  notices: string[];
+  board?: Board;
+  elapsed: number;
+  pilots: Pilot[];
+  log: { time: number; side: number; text: string }[];
 };
 export const initial: Report = {
   phase: "loading",
   connected: false,
   invite: "",
   opponentReady: false,
-  peerPaused: false,
-  failures: [],
+  offline: false,
   message: "",
-  tokens: [0, 0],
+  elapsed: 0,
+  pilots: [pilot(), pilot()],
   log: [],
-  localCounts: [0, 0],
-  notices: ["", ""],
 };
 
 export function checkSeats(seats: Seat[]) {
@@ -58,71 +43,38 @@ export function checkSeats(seats: Seat[]) {
   return "";
 }
 
-type Wire =
-  | { type: "ready" | "stop" }
-  | { type: "hold"; turn: number }
-  | { type: "lock"; turn: number; hash: string }
-  | { type: "show"; turn: number; move: number; salt: string; local?: boolean };
+type Tick = { type: "tick"; n: number; plans: number[] };
+type Wire = { type: "ready" | "stop" } | { type: "plan"; plan: number } | Tick;
+const valid = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0 && n < 4;
 
-function describeFailure(error: unknown) {
-  if (error instanceof DecisionError) return error.message;
-  if (!(error instanceof ModelError)) return "请求异常，请检查网络和模型设置。";
-  const code = error.status;
-  // HTTP error bodies can include the key or other private details.
-  if (!code) return error.message;
-  const hint =
-    code === 401
-      ? "密钥无效或已过期，请重新填写。"
-      : code === 402
-        ? "余额或可用额度不足，请检查账户。"
-        : code === 403
-          ? "平台拒绝访问，请检查密钥权限。"
-          : code === 429
-            ? "平台限流或额度不足，请稍后再试或检查余额。"
-            : code === 408 || code === 504
-              ? "平台响应超时，请稍后再试。"
-              : code >= 500
-                ? "平台暂时不可用，请稍后再试。"
-                : "请检查接口地址、模型 ID 和模型权限。";
-  return "HTTP " + code + " · " + hint;
-}
-
-function legal(board: Board, index: number, move: unknown): move is number {
-  return (
-    typeof move === "number" &&
-    Number.isInteger(move) &&
-    Object.prototype.hasOwnProperty.call(board.options[index], move)
-  );
-}
-
-// Commit to both the move and the local board before revealing either move.
-// A peer cannot change its choice after seeing ours, or send arbitrary prompt text.
-async function digest(game: GameID, board: Board, side: number, move: number, salt: string) {
-  const data = new TextEncoder().encode(JSON.stringify([game, board, side, move, salt]));
-  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", data)), (byte) =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+function parsePlan(text: string) {
+  const clean = text.trim();
+  if (/^[0-3]$/.test(clean)) return Number(clean);
+  try {
+    const data = JSON.parse(clean);
+    const n = data?.move ?? data?.plan;
+    if (valid(n)) return n;
+  } catch {}
+  return null;
 }
 
 export class Match {
   private view = initial;
-  private fast = true;
-  private recovery = [new Recovery(), new Recovery()];
-  private localReasons = ["", ""];
   private port?: MessagePort;
   private channel?: DataConnection;
   private abort = new AbortController();
+  private requests = new AbortController();
   private timer?: ReturnType<typeof setTimeout>;
   private seats: Seat[] = [];
-  private moves: number[] = [];
-  private lock = "";
-  private salt = "";
-  private shown = false;
-  private verifying = false;
-  private advancing = false;
-  private pending: Wire[] = [];
-  private holdSent = false;
+  private busy = false;
+  private queue: Tick[] = [];
+  private received = 0;
+  private pendingPlans = [0, 0];
+  private running = [false, false];
+  private next = [0, 0];
+  private failures = [0, 0];
   private readonly me: number;
+
   constructor(
     private game: GameID,
     private mode: Mode,
@@ -130,53 +82,49 @@ export class Match {
   ) {
     this.me = Number(mode === "guest");
   }
-
   private update(part: Partial<Report>) {
     this.view = { ...this.view, ...part };
     this.publish(this.view);
   }
-
+  private change(side: number, patch: Partial<Pilot>, event?: string) {
+    const pilots = this.view.pilots.slice();
+    pilots[side] = { ...pilots[side], ...patch };
+    const log = event
+      ? [{ side, time: this.view.elapsed, text: event }, ...this.view.log].slice(0, 12)
+      : this.view.log;
+    this.update({ pilots, log });
+  }
   private deadline(ms: number, message: string) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.end(message), ms);
   }
-
   attach(port: MessagePort) {
-    if (this.abort.signal.aborted || this.port) {
-      port.close();
-      return;
-    }
+    if (this.abort.signal.aborted || this.port) return port.close();
     this.port = port;
     this.deadline(20000, "游戏初始化超时，请重新载入");
-    port.onmessage = ({ data: board }) => {
+    port.onmessage = ({ data: b }: { data: Board }) => {
       if (this.abort.signal.aborted) return;
-      if (
-        board?.turn !== (this.view.board?.turn ?? -1) + 1 ||
-        !board.options?.length ||
-        (board.turn && !this.advancing)
-      )
+      if (b?.turn !== (this.view.board?.turn ?? -1) + 1 || b.hints?.length !== 2 || (b.turn && !this.busy))
         return this.end("游戏状态异常");
-      this.advancing = false;
+      this.busy = false;
       clearTimeout(this.timer);
-      this.update({ board, phase: board.turn ? "playing" : "idle" });
-      if (board.finished || board.turn >= LIMIT) {
-        const [a, b] = board.scores;
-        const win = board.finished ? board.winner : a === b ? -1 : Number(a < b);
+      const elapsed = b.turn * STEP_MS[this.game];
+      this.update({ board: b, elapsed, phase: b.turn ? "playing" : "idle" });
+      if (!b.turn) return;
+      if (b.finished || elapsed >= MATCH_MS) {
+        const [a, c] = b.scores;
+        const win = b.finished ? b.winner : a === c ? -1 : Number(a < c);
         return this.end(
-          (board.finished ? "对局结束" : "达到回合上限") + " · " + (win < 0 ? "平局" : sides[win] + "获胜"),
+          (b.finished ? "对局结束" : "时间到") + " · " + (win < 0 ? "平局" : sides[win] + "获胜"),
           false,
         );
       }
-      if (board.turn) {
-        this.play();
-        for (const packet of this.pending.splice(0)) void this.receive(packet);
-      }
+      this.pump();
     };
   }
-
   async connect(room: string) {
     this.deadline(30000, "连接超时，请检查网络后重新邀请");
-    const failed = () => this.end("联机失败或对方已离线，请重新邀请");
+    const failed = () => this.offline();
     try {
       const { Peer } = await import("peerjs");
       if (this.abort.signal.aborted) return;
@@ -186,31 +134,29 @@ export class Match {
         if (!this.view.connected) failed();
       });
       const bind = (channel: DataConnection) => {
-        if (this.channel || this.abort.signal.aborted) return channel.close();
+        if (this.channel || this.abort.signal.aborted || !["loading", "idle"].includes(this.view.phase))
+          return channel.close();
         this.channel = channel;
         this.deadline(30000, "无法建立 WebRTC 连接，请更换网络后重新邀请");
-        channel.on("close", () => {
-          // The other player can finish rendering the last turn a little earlier.
-          if (!this.advancing) failed();
-          else if (!this.abort.signal.aborted) this.channel = undefined;
-        });
+        channel.on("close", failed);
         channel.on("error", failed);
         channel.on("open", () => {
           if (this.abort.signal.aborted) return;
           clearTimeout(this.timer);
           this.update({ connected: true, invite: "" });
         });
-        channel.on("data", (data) => void this.receive(data as Wire).catch(failed));
+        channel.on("data", (data) => this.receive(data as Wire));
       };
       peer.on("connection", (c) => {
-        if (this.mode !== "host" || c.label !== "gg-v1-" + this.game) return c.close();
+        if (this.mode !== "host" || c.label !== "gg-rt1-" + this.game) return c.close();
         bind(c);
       });
       peer.on("open", (id) => {
         if (this.mode === "host") {
           this.deadline(600000, "邀请已过期，请创建新房间");
           this.update({ invite: location.origin + "/battle#" + this.game + "/" + id });
-        } else bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-v1-" + this.game }));
+        } else
+          bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-rt1-" + this.game }));
       });
       this.abort.signal.addEventListener("abort", () => peer.destroy(), { once: true });
     } catch {
@@ -219,16 +165,15 @@ export class Match {
   }
 
   private send(packet: Wire) {
-    if (this.mode === "local") return;
+    if (this.mode === "local" || this.view.offline) return;
     try {
-      if (!this.channel?.open) throw new Error();
+      if (!this.channel?.open) throw Error();
       this.channel.send(packet);
     } catch {
-      this.end("对方已离线", false);
+      this.offline();
     }
   }
-
-  start(seats: Seat[], fast = true) {
+  start(seats: Seat[]) {
     if (
       this.view.phase !== "idle" ||
       checkSeats(seats) ||
@@ -236,236 +181,167 @@ export class Match {
       (this.mode !== "local" && !this.view.connected)
     )
       return;
-    this.fast = fast;
     this.seats = seats;
     this.update({ phase: "ready" });
     this.send({ type: "ready" });
-    if (this.mode === "local" || this.view.opponentReady) this.play();
+    if (this.mode === "local" || this.view.opponentReady) this.begin();
     else if (!this.abort.signal.aborted) this.deadline(120000, "等待对手准备超时");
   }
-
-  private async receive(packet: Wire) {
-    if (this.abort.signal.aborted) return;
-    const invalid = () => this.end("双方指令或游戏版本不一致，对局已停止");
-    if (!packet || typeof packet !== "object") return invalid();
+  private begin() {
+    if (this.abort.signal.aborted || this.view.phase !== "ready") return;
+    clearTimeout(this.timer);
+    this.update({ phase: "playing" });
+    if (this.mode !== "local") this.change(1 - this.me, { status: "好友战术" });
+    this.pump();
+  }
+  private offline() {
+    if (this.abort.signal.aborted || this.view.offline) return;
+    if (this.view.phase !== "playing") return this.end("联机失败或对方已离线，请重新邀请", false);
+    // The last step is already in flight when the faster renderer finishes normally.
+    if (this.mode === "guest" && (this.busy || this.queue.length)) {
+      this.channel = undefined;
+      return;
+    }
+    this.requests.abort();
+    this.pendingPlans = this.view.pilots.map((p) => p.plan);
+    this.seats = [];
+    this.update({
+      connected: false,
+      offline: true,
+      pilots: this.view.pilots.map((p) => ({ ...p, status: "离线续赛", thinking: false })),
+    });
+    if (!this.busy) this.pump();
+  }
+  private receive(packet: Wire) {
+    if (this.abort.signal.aborted || this.view.offline || !packet || typeof packet !== "object") return;
     if (packet.type === "stop") return this.end("对方已结束对局", false);
     if (packet.type === "ready") {
-      if (this.view.opponentReady) return invalid();
+      if (this.view.opponentReady || !["idle", "ready"].includes(this.view.phase)) return;
       this.update({ opponentReady: true });
-      if (this.view.phase === "ready") this.play();
+      if (this.view.phase === "ready") this.begin();
       return;
     }
-    const board = this.view.board;
-    if (!board || !["playing", "paused"].includes(this.view.phase) || !("turn" in packet)) return invalid();
-    // The other tab may complete its fixed animation a few frames earlier.
-    if (
-      this.advancing &&
-      this.pending.length < 2 &&
-      (packet.type === "hold" || packet.type === "lock") &&
-      packet.turn === board.turn + 1
-    ) {
-      this.pending.push(packet);
-      return;
+    if (this.view.phase !== "playing") return;
+    if (packet.type === "plan" && this.mode === "host" && valid(packet.plan)) {
+      this.pendingPlans[1] = packet.plan;
     }
-    if (this.advancing || packet.turn !== board.turn) return invalid();
-    if (packet.type === "hold") {
-      // A peer may extend its waiting window once. Never trigger a model call on its behalf.
-      if (this.lock || this.view.peerPaused) return invalid();
-      this.update({ peerPaused: true });
-      this.deadline(180000, "等待对方恢复超时，已结束对局");
-      return;
+    if (packet.type === "tick" && this.mode === "guest") {
+      if (
+        packet.n !== this.received ||
+        !Array.isArray(packet.plans) ||
+        packet.plans.length !== 2 ||
+        !packet.plans.every(valid) ||
+        this.queue.length >= MATCH_MS / STEP_MS[this.game]
+      )
+        return;
+      this.received++;
+      this.queue.push(packet);
+      this.pump();
     }
-    if (
-      packet.type === "lock" &&
-      !this.lock &&
-      typeof packet.hash === "string" &&
-      /^[a-f0-9]{64}$/.test(packet.hash)
-    ) {
-      this.lock = packet.hash;
-      if (this.view.peerPaused) this.update({ peerPaused: false });
-      this.reveal(board);
-    } else if (
-      packet.type === "show" &&
-      this.shown &&
-      !this.verifying &&
-      typeof packet.salt === "string" &&
-      packet.salt.length === 36 &&
-      legal(board, 1 - this.me, packet.move)
-    ) {
-      this.verifying = true;
-      if (this.lock !== (await digest(this.game, board, 1 - this.me, packet.move, packet.salt)))
-        return invalid();
-      if (packet.local === true) this.localReasons[1 - this.me] = "对方本地决策";
-      this.moves[1 - this.me] = packet.move;
-      this.step(board);
-    } else invalid();
   }
 
-  private reveal(board: Board) {
-    if (!this.lock || !this.salt || this.shown) return;
-    this.shown = true;
-    this.send({
-      type: "show",
-      turn: board.turn,
-      move: this.moves[this.me],
-      salt: this.salt,
-      local: !!this.localReasons[this.me],
-    });
+  // One simulation clock. The host never waits for a peer decision or acknowledgement.
+  // The guest replays only numeric tactics on its own copy of the deterministic engine.
+  private pump() {
+    if (this.busy || this.abort.signal.aborted) return;
+    const board = this.view.board!;
+    const guest = this.mode === "guest" && !this.view.offline;
+    clearTimeout(this.timer);
+    if (guest && !this.queue.length) {
+      if (!this.channel?.open) return this.offline();
+      this.timer = setTimeout(() => this.offline(), 1500);
+      return;
+    }
+    this.busy = true;
+    const plans = guest ? this.queue.shift()!.plans : [...this.pendingPlans];
+    for (const [side, plan] of plans.entries()) {
+      if (plan !== this.view.pilots[side].plan) {
+        const peer = this.mode !== "local" && side !== this.me;
+        this.change(
+          side,
+          { plan, ...(peer ? { status: "好友战术" } : {}) },
+          peer ? games[this.game].tactics[plan] : undefined,
+        );
+      }
+    }
+    if (this.mode === "host") this.send({ type: "tick", n: board.turn, plans });
+    this.port!.postMessage({ turn: board.turn, plans, catchUp: this.queue.length > 1 });
+    // No model callback can advance the clock. Each side has a separate budget and abort deadline.
+    if (this.queue.length <= 1 && (!guest || this.channel?.open))
+      this.seats.forEach((seat, i) => {
+        const side = this.me + i;
+        if (
+          !this.running[side] &&
+          this.view.elapsed >= this.next[side] &&
+          this.view.elapsed <= MATCH_MS - PLAN_MS &&
+          this.view.pilots[side].calls < MAX_CALLS
+        )
+          void this.decide(side, seat, board);
+      });
   }
 
-  private async decide(board: Board, index: number, seat: Seat, extendedRetry: boolean) {
-    const options = board.options[index];
-    const choices = Object.entries(options).map(([id, label]) => [Number(id), label] as const);
-    const fallback = (reason: string) => {
-      this.moves[index] = localMove(this.game, board, index);
-      this.localReasons[index] = reason;
-      return null;
-    };
-    const recovery = this.recovery[index];
-    if (this.fast) {
-      if (choices.length === 1) return fallback("唯一可选动作");
-      const skip = recovery.next();
-      if (skip) return fallback(skip);
-    }
-    const timeout = AbortSignal.timeout(this.fast ? duelWait : 60000);
-    const signal = AbortSignal.any([this.abort.signal, timeout]);
+  private async decide(side: number, account: Seat, board: Board) {
+    this.running[side] = true;
+    this.next[side] = this.view.elapsed + PLAN_MS;
+    this.change(side, { thinking: true, calls: this.view.pilots[side].calls + 1 });
+    const timeout = AbortSignal.timeout(5500);
+    const signal = AbortSignal.any([this.requests.signal, timeout]);
+    const meta = games[this.game];
     try {
-      const { action } = await requestAIDecision({
-        directOnly: true,
-        config: { ...DEFAULT_CONFIG, ...seat },
-        extendedRetry,
-        fast: this.fast,
-        duelMoves: choices.map(([id]) => id),
+      const answer = await generate({
+        account,
         signal,
-        systemPrompt: this.fast ? board.rules : "你在进行双人竞技。根据局面选择一个合法操作。" + board.rules,
-        statePrompt: this.fast
-          ? "我方=" +
-            index +
-            "(0蓝1粉) 剩" +
-            (LIMIT - board.turn) +
-            "步 分值=" +
-            board.scores.join(",") +
-            "\n" +
-            JSON.stringify(board.board) +
-            "\n可选:" +
-            choices.map(([id, label]) => id + label).join(" ")
-          : JSON.stringify({
-              我方索引: index,
-              顺序: sides,
-              剩余回合: LIMIT - board.turn,
-              得分或生命: board.scores,
-              局面: board.board,
-              可选操作: choices,
-            }),
-        onUsage: (used) => {
-          if (!signal.aborted && Number.isFinite(used)) {
-            const tokens = [...this.view.tokens];
-            tokens[index] += used;
-            this.update({ tokens });
-          }
-        },
+        fast: true,
+        directOnly: true,
+        proxy: false,
+        jsonMode: false,
+        temperature: 0.25,
+        limit: account.provider === "deepseek" ? 16 : 128,
+        system:
+          meta.name + "。选取胜战术，只回一个数字。" + meta.tactics.map((label, i) => i + label).join(" "),
+        text:
+          "剩" +
+          Math.ceil((MATCH_MS - this.view.elapsed) / 1000) +
+          "秒 " +
+          meta.unit +
+          "我" +
+          board.scores[side] +
+          "敌" +
+          board.scores[1 - side] +
+          " " +
+          board.hints[side],
       });
       signal.throwIfAborted();
-      if (action.action !== "PLAY" || !legal(board, index, action.move))
-        throw new DecisionError("未选择有效操作。");
-      recovery.success();
-      this.moves[index] = action.move;
-      return null;
+      const used = answer.totalTokens;
+      if (Number.isFinite(used) && used > 0)
+        this.change(side, { tokens: this.view.pilots[side].tokens + used });
+      const plan = answer.truncated || answer.refused ? null : parsePlan(answer.rawText);
+      if (plan === null) throw Error();
+      this.pendingPlans[side] = plan;
+      if (this.mode === "guest") this.send({ type: "plan", plan });
+      if (signal.aborted) return;
+      this.failures[side] = 0;
+      this.change(side, { thinking: false, status: "模型指挥" }, "采用" + meta.tactics[plan]);
     } catch (error) {
-      if (this.abort.signal.aborted) return null;
-      if (this.fast)
-        return fallback(
-          recovery.fail(
-            error,
-            timeout.aborted,
-            error instanceof DecisionError && error.truncated ? "回复截断" : "无效动作",
-          ),
-        );
-      return {
-        side: index,
-        truncated: error instanceof DecisionError && error.truncated,
-        reason: timeout.aborted
-          ? "模型在 60 秒内未完成决策，请稍后重试或换用更快的模型。"
-          : describeFailure(error),
-      };
+      if (this.requests.signal.aborted) return;
+      const code = error instanceof ModelError ? error.status : undefined;
+      const reason = timeout.aborted
+        ? "响应超时"
+        : code
+          ? "HTTP " + code
+          : error instanceof ModelError
+            ? "请求失败"
+            : "无效回复";
+      const disable = !!code && [400, 401, 402, 403, 404, 422].includes(code);
+      const count = ++this.failures[side];
+      this.next[side] = disable
+        ? Infinity
+        : this.view.elapsed + PLAN_MS * (code === 429 ? 3 : Math.min(4, 2 ** (count - 1)));
+      const notice = reason + (disable ? " · 本局转本地" : " · 沿用战术");
+      this.change(side, { thinking: false, status: notice }, notice);
+    } finally {
+      this.running[side] = false;
     }
-  }
-
-  private play() {
-    this.moves = [];
-    this.localReasons = ["", ""];
-    this.lock = this.salt = "";
-    this.shown = this.verifying = this.holdSent = false;
-    this.update({ peerPaused: false });
-    void this.collectMoves();
-  }
-
-  retry(seats: Seat[], extendedSides: number[]) {
-    if (this.view.phase !== "paused" || seats.length !== this.seats.length || checkSeats(seats)) return;
-    this.seats = seats;
-    void this.collectMoves(extendedSides);
-  }
-
-  private async collectMoves(extendedSides: number[] = []) {
-    if (this.abort.signal.aborted) return;
-    if (this.mode !== "local" && !this.channel?.open) return this.end("对方已离线", false);
-    const board = this.view.board!;
-    this.update({ phase: "playing", failures: [], message: "" });
-    if (this.mode !== "local" && !this.holdSent && !this.view.peerPaused)
-      this.deadline(90000, "等待对方操作超时");
-    // Do not cancel a healthy seat on the first rejection. Reuse its move (including zero)
-    // on every retry and never expose it to the other player before the commit handshake.
-    const results = await Promise.all(
-      this.seats.map((seat, i) => {
-        const side = i + this.me;
-        return this.moves[side] === undefined
-          ? this.decide(board, side, seat, extendedSides.includes(side))
-          : null;
-      }),
-    );
-    if (this.abort.signal.aborted) return;
-    const failures = results.filter((r): r is NonNullable<typeof r> => r !== null);
-    if (failures.length) {
-      this.update({
-        phase: "paused",
-        failures,
-        message:
-          "第 " +
-          (board.turn + 1) +
-          " 回合暂停 · " +
-          failures.map((f) => sides[f.side]).join("、") +
-          "调用失败",
-      });
-      if (this.mode !== "local" && !this.holdSent) {
-        this.holdSent = true;
-        this.send({ type: "hold", turn: board.turn });
-        if (!this.abort.signal.aborted) this.deadline(180000, "恢复等待超时，已结束对局");
-      }
-      return;
-    }
-    if (this.mode === "local") return this.step(board);
-    const salt = crypto.randomUUID();
-    const hash = await digest(this.game, board, this.me, this.moves[this.me], salt);
-    if (this.abort.signal.aborted) return;
-    this.salt = salt;
-    this.send({ type: "lock", turn: board.turn, hash });
-    this.reveal(board);
-  }
-
-  private step(board: Board) {
-    if (this.abort.signal.aborted) return;
-    this.advancing = true;
-    this.deadline(60000, "游戏画面更新超时，已结束对局");
-    const log = [
-      this.moves.map((m, i) => board.options[i][m] + (this.localReasons[i] ? " · 本地" : "")),
-      ...this.view.log,
-    ];
-    const localCounts = this.view.localCounts.map((n, i) => n + Number(!!this.localReasons[i]));
-    const notices = this.view.notices.map((msg, i) =>
-      this.localReasons[i] ? "#" + (board.turn + 1) + " " + this.localReasons[i] : msg,
-    );
-    this.update({ log, localCounts, notices });
-    this.port!.postMessage({ turn: board.turn, moves: this.moves });
   }
 
   end(message: string, notify = true) {
@@ -474,14 +350,19 @@ export class Match {
     if (notify && this.channel?.open) {
       try {
         this.channel.send({ type: "stop" });
-      } catch {
-        /* already closed */
-      }
+      } catch {}
     }
+    this.requests.abort();
     this.abort.abort();
     this.port?.close();
     this.seats = [];
-    this.moves = [];
-    this.update({ phase: "done", message, connected: false, invite: "", failures: [], peerPaused: false });
+    this.queue = [];
+    this.update({
+      phase: "done",
+      message,
+      connected: false,
+      invite: "",
+      pilots: this.view.pilots.map((p) => ({ ...p, thinking: false })),
+    });
   }
 }
