@@ -1,3 +1,4 @@
+import { english } from "@/lib/english";
 import { absolute, brand, cardPath, home, guide, models, pages, type PageInfo } from "@/lib/discovery";
 import type { Answers } from "@/lib/answers";
 
@@ -24,7 +25,7 @@ export function PageSchema({ page, questions }: { page: PageInfo; questions?: An
       name: brand,
       alternateName: ["AI Arcade", "GoalGazer"],
       url: absolute("/"),
-      inLanguage: "zh-CN",
+      inLanguage: "en",
     },
     {
       "@type": page.game ? "WebPage" : primary,
@@ -32,7 +33,7 @@ export function PageSchema({ page, questions }: { page: PageInfo; questions?: An
       url,
       name: page.title,
       description: page.description,
-      inLanguage: "zh-CN",
+      inLanguage: "en",
       image: picture,
       isPartOf: { "@id": website },
       ...(page !== home ? { breadcrumb: { "@id": url + "#breadcrumbs" } } : {}),
@@ -72,11 +73,12 @@ export function PageSchema({ page, questions }: { page: PageInfo; questions?: An
       description: page.description,
       image: picture,
       genre: page.game.genre,
-      inLanguage: "zh-CN",
+      inLanguage: "en",
       gamePlatform: "Web browser",
       applicationCategory: "GameApplication",
       numberOfPlayers: { "@type": "QuantitativeValue", value: page.game.players },
-      playMode: page.game.players === 1 ? "https://schema.org/SinglePlayer" : "https://schema.org/MultiPlayer",
+      playMode:
+        page.game.players === 1 ? "https://schema.org/SinglePlayer" : "https://schema.org/MultiPlayer",
       mainEntityOfPage: { "@id": id },
     });
   if (children.length)
@@ -95,7 +97,9 @@ export function PageSchema({ page, questions }: { page: PageInfo; questions?: An
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data, (_, value) => english(value)).replace(/</g, "\\u003c"),
+      }}
     />
   );
 }

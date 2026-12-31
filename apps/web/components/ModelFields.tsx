@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/Language";
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, ChevronDown, Eye, EyeOff, RefreshCw, Search } from "lucide-react";
 import {
@@ -47,6 +48,7 @@ export function ModelFields({
   side = "",
   proxy = false,
 }: Props) {
+  const t = useTranslation();
   const id = useId();
   const { provider, apiKey, model, baseURL } = account;
   const [visible, setVisible] = useState(false);
@@ -126,7 +128,7 @@ export function ModelFields({
     <div className="min-w-0 space-y-3">
       <div>
         <label className={label} htmlFor={id + "-platform"}>
-          {side}模型平台
+          {t(side)} {t("模型平台")}
         </label>
         <select
           id={id + "-platform"}
@@ -136,7 +138,7 @@ export function ModelFields({
         >
           {Object.entries(presets).map(([key, p]) => (
             <option key={key} value={key}>
-              {p.name}
+              {t(p.name)}
             </option>
           ))}
         </select>
@@ -145,7 +147,7 @@ export function ModelFields({
         <>
           <div>
             <label className={label} htmlFor={id + "-protocol"}>
-              {side}接口协议
+              {t(side)} {t("接口协议")}
             </label>
             <select
               id={id + "-protocol"}
@@ -159,14 +161,14 @@ export function ModelFields({
             >
               {Object.entries(protocols).map(([key, name]) => (
                 <option key={key} value={key}>
-                  {name}
+                  {t(name)}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label className={label} htmlFor={id + "-url"}>
-              {side}接口地址 · Base URL
+              {t(side)} {t("接口地址 · Base URL")}
             </label>
             <input
               id={id + "-url"}
@@ -183,7 +185,7 @@ export function ModelFields({
               }}
             />
             <p className="mt-1 text-xs leading-5 text-amber-300">
-              请填写可信的接口根地址，需允许浏览器跨域访问。本机可用 http://localhost:11434/v1。
+              {t("请填写可信的接口根地址，需允许浏览器跨域访问。本机可用 http://localhost:11434/v1。")}
             </p>
           </div>
         </>
@@ -191,7 +193,7 @@ export function ModelFields({
       <div>
         <div className="flex items-center justify-between gap-1 mb-1.5">
           <label className="text-xs text-slate-300" htmlFor={id + "-model"}>
-            {side}模型 ID
+            {t(side)} {t("模型 ID")}
           </label>
           <button
             type="button"
@@ -200,7 +202,7 @@ export function ModelFields({
             className="inline-flex items-center gap-1 text-xs text-sky-300 hover:text-white disabled:opacity-60"
           >
             <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-            {loading ? "读取中" : "从平台获取模型"}
+            {t(loading ? "读取中" : "从平台获取模型")}
           </button>
         </div>
         <div className="relative">
@@ -213,7 +215,7 @@ export function ModelFields({
             onBlur={(event) => {
               if (!event.relatedTarget?.closest("[data-profile-action]")) onCommitModel?.();
             }}
-            placeholder="输入模型 ID 或从列表选择"
+            placeholder={t("输入模型 ID 或从列表选择")}
             onChange={(e) => {
               onChange({ model: e.target.value });
               setSearch(null);
@@ -227,7 +229,7 @@ export function ModelFields({
             type="button"
             aria-expanded={search !== null}
             onClick={() => setSearch(search === null ? "" : null)}
-            aria-label={side + "选择模型"}
+            aria-label={t(side + "选择模型")}
             className="absolute inset-y-0 right-0 flex items-center justify-center gap-1 rounded-r-lg bg-slate-800 px-2 text-xs text-sky-200"
           >
             {models.length || ""}
@@ -239,7 +241,7 @@ export function ModelFields({
             <div className="flex items-center gap-2 border-b border-slate-700 px-2 text-slate-400">
               <Search size={15} />
               <input
-                aria-label={side + "搜索模型"}
+                aria-label={t(side + "搜索模型")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
@@ -252,11 +254,11 @@ export function ModelFields({
                     if (match) pick(match.id);
                   }
                 }}
-                placeholder="搜索后点击型号或按 Enter 确认"
+                placeholder={t("搜索后点击型号或按 Enter 确认")}
                 className="min-w-0 flex-1 bg-transparent py-2 text-xs text-white outline-none"
               />
               <button type="button" onClick={() => setSearch(null)} className="text-xs text-sky-300">
-                收起
+                {t("收起")}
               </button>
             </div>
             <div className="max-h-44 overflow-y-auto">
@@ -271,23 +273,22 @@ export function ModelFields({
                     {m.name}
                     {m.name !== m.id && <span className="mt-1 block font-mono text-slate-400">{m.id}</span>}
                   </span>
-                  {m.vision && <span className="text-cyan-300">视觉</span>}
-                  {m.free && <span className="text-emerald-300">免费</span>}
+                  {m.vision && <span className="text-cyan-300">{t("视觉")}</span>}
+                  {m.free && <span className="text-emerald-300">{t("免费")}</span>}
                   {m.id === model && <Check size={14} className="text-emerald-400" />}
                 </button>
               ))}
               {!filtered.length && (
-                <p className="p-3 text-xs text-slate-400">没有匹配项，可直接使用输入的模型 ID。</p>
+                <p className="p-3 text-xs text-slate-400">{t("没有匹配项，可直接使用输入的模型 ID。")}</p>
               )}
             </div>
           </div>
         )}
-        {notice && <p className="mt-1 text-xs text-sky-300">{notice}</p>}
+        {notice && <p className="mt-1 text-xs text-sky-300">{t(notice)}</p>}
       </div>
       <div>
         <label className={label} htmlFor={id + "-key"}>
-          {side}
-          {selected.name} API Key
+          {side && t(side) + " "}{t(selected.name)} API Key
         </label>
         <div className="relative">
           <input
@@ -296,13 +297,13 @@ export function ModelFields({
             autoComplete="off"
             spellCheck={false}
             className={input + " pr-10 font-mono"}
-            placeholder="填写该平台的密钥"
+            placeholder={t("填写该平台的密钥")}
             value={apiKey}
             onChange={(e) => onChange({ apiKey: e.target.value })}
           />
           <button
             type="button"
-            aria-label={visible ? "隐藏密钥" : "显示密钥"}
+            aria-label={t(visible ? "隐藏密钥" : "显示密钥")}
             onClick={() => setVisible(!visible)}
             className="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-white"
           >
@@ -310,7 +311,7 @@ export function ModelFields({
           </button>
         </div>
         <p className="mt-1 break-all text-[11px] text-slate-400">
-          {destination ? (proxy ? "经本站转发到 " : "直连 ") + destination : "请先检查接口地址"}
+          {t(destination ? (proxy ? "经本站转发到 " : "直连 ") + destination : "请先检查接口地址")}
         </p>
       </div>
     </div>

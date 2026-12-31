@@ -1,5 +1,6 @@
 "use client";
 
+import { useFrameLanguage, useTranslation } from "@/components/Language";
 import { useEffect, useRef, useState } from "react";
 import {
   Flag,
@@ -44,6 +45,7 @@ const defaultSeat = newAccount("openrouter");
 type Setup = { game: GameID; mode: Mode; room: string; connectedByUser: boolean };
 
 export default function Battle({ gameId }: { gameId?: GameID }) {
+  const t = useTranslation();
   const [setup, setSetup] = useState<Setup>({
     game: gameId ?? "bubble",
     mode: "local",
@@ -70,19 +72,19 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
       <header className="mb-5 mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-3 text-2xl font-black text-white sm:text-3xl">
           <Swords className="text-cyan-300" />
-          {gameId ? games[gameId].name + " · 双人 AI 对战" : "双人 AI 对战"}
+          {t(gameId ? games[gameId].name + " · 双人 AI 对战" : "双人 AI 对战")}
         </h1>
-        <p className="text-sm text-slate-400">实时 1 V 1　·　双方独立决策</p>
+        <p className="text-sm text-slate-400">{t("实时 1 V 1　·　双方独立决策")}</p>
       </header>
       {gameId ? (
         <p className="mb-5 text-sm text-slate-300">
-          {games[gameId].goal}{" "}
+          {t(games[gameId].goal)}{" "}
           <a className="ml-2 text-sky-300" href="/battle">
-            查看全部对战游戏
+            {t("查看全部对战游戏")}
           </a>
         </p>
       ) : (
-        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8 sm:gap-3">
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
           {(Object.keys(games) as GameID[]).map((id) => {
             const Icon = icons[id];
             return (
@@ -95,8 +97,8 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
               >
                 <Icon size={23} className="shrink-0 text-cyan-300" />
                 <span>
-                  {games[id].name}
-                  <small className="block text-xs font-normal text-slate-400">{games[id].genre}</small>
+                  {t(games[id].name)}
+                  <small className="block text-xs font-normal text-slate-400">{t(games[id].genre)}</small>
                 </span>
               </button>
             );
@@ -129,6 +131,7 @@ function ProfileControls({
   side: string;
   edit: (fields: Partial<Seat>) => void;
 }) {
+  const t = useTranslation();
   const [state, setState] = useState<"loading" | "saved" | "empty" | "changed" | "busy" | "error">("loading");
   const saved = useRef<Seat | null>(null);
   const latest = useRef({ seat, edit });
@@ -240,29 +243,29 @@ function ProfileControls({
         onCommitModel={() => rememberModel(seat.model)}
       />
       <p className="break-all text-xs text-sky-200">
-        {side}将请求 <code>{seat.model.trim() || "未选择"}</code>
+        {t(side)} {t("将请求")} <code>{t(seat.model.trim() || "未选择")}</code>
       </p>
       {sameCredentials(seat) && (
         <p className="text-xs text-slate-400">
-          {short ? "短测切换型号不自动保存。" : "新选择的型号会自动保存在本机。"}
+          {t(short ? "短测切换型号不自动保存。" : "新选择的型号会自动保存在本机。")}
         </p>
       )}
       {reasoning && (
         <div className="text-xs leading-5 text-slate-400">
           {reasoning.effort === "none" ? (
-            "对战时请求关闭推理。"
+            t("对战时请求关闭推理。")
           ) : reasoning.max_tokens ? (
-            "对战时请求限制推理用量。"
+            t("对战时请求限制推理用量。")
           ) : (
             <>
-              当前请求最低推理档 {reasoning.effort}，推理仍计费。
+              {t("当前请求最低推理档")} {reasoning.effort} {t("，推理仍计费。")}
               {fastRouterEffort(lite) === "none" && (
                 <button
                   type="button"
                   className="text-sky-300 underline underline-offset-2"
                   onClick={() => pick(lite)}
                 >
-                  改用 Gemini 3.1 Flash Lite 并请求关闭推理
+                  {t("改用 Gemini 3.1 Flash Lite 并请求关闭推理")}
                 </button>
               )}
             </>
@@ -272,27 +275,27 @@ function ProfileControls({
       <div data-profile-action className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <button
           type="button"
-          aria-label={side + "保存到本机"}
+          aria-label={t(side + "保存到本机")}
           disabled={busy || state === "saved" || !!checkSeats([seat])}
           className="rounded-lg border border-sky-400/30 px-3 py-2 text-sky-300 disabled:opacity-60"
           onClick={() => void persist(false)}
         >
-          {state === "saved" ? "已保存到本机" : state === "changed" ? "更新本机配置" : "保存到本机"}
+          {t(state === "saved" ? "已保存到本机" : state === "changed" ? "更新本机配置" : "保存到本机")}
         </button>
         {exists && (
           <button
             type="button"
             disabled={busy}
-            aria-label={side + "清除本机配置"}
+            aria-label={t(side + "清除本机配置")}
             className="py-2 text-rose-300"
             onClick={() => void persist(true)}
           >
-            清除本机配置
+            {t("清除本机配置")}
           </button>
         )}
       </div>
       {state === "error" && (
-        <p className="text-xs text-amber-300">本机存储操作失败，请检查浏览器权限。仍可手动填写。</p>
+        <p className="text-xs text-amber-300">{t("本机存储操作失败，请检查浏览器权限。仍可手动填写。")}</p>
       )}
     </>
   );
@@ -309,6 +312,8 @@ function Arena({
   join: () => void;
   change: (game: GameID, mode?: Mode) => void;
 }) {
+  const t = useTranslation();
+  const sendLanguage = useFrameLanguage();
   const { game, mode, room, connectedByUser } = setup;
   const meta = games[game],
     source = sources[game];
@@ -400,14 +405,18 @@ function Arena({
         className="scroll-mt-20 min-w-0 overflow-hidden rounded-2xl border border-slate-800 bg-[#0b1223]"
       >
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-4 font-bold sm:px-6">
-          <span className={colors[0]}>蓝方　{board?.scores[0] ?? "–"}</span>
+          <span className={colors[0]}>
+            {t("蓝方")}　{board?.scores[0] ?? "–"}
+          </span>
           <div className="text-center font-mono text-xs text-slate-400">
-            <span className="mr-2 text-xs">{meta.unit}</span>
+            <span className="mr-2 text-xs">{t(meta.unit)}</span>
             <time className="font-mono text-base font-bold tabular-nums text-white">
               {String(Math.floor(elapsed / 60)).padStart(2, "0")}:{String(elapsed % 60).padStart(2, "0")}
             </time>
           </div>
-          <span className={colors[1] + " text-right"}>{board?.scores[1] ?? "–"}　粉方</span>
+          <span className={colors[1] + " text-right"}>
+            {board?.scores[1] ?? "–"}　{t("粉方")}
+          </span>
         </div>
         <div
           className="relative bg-slate-950"
@@ -415,7 +424,7 @@ function Arena({
         >
           {html && (
             <iframe
-              title={meta.name}
+              title={t(meta.name)}
               sandbox="allow-scripts"
               srcDoc={html}
               className="absolute inset-0 h-full w-full border-none"
@@ -423,6 +432,7 @@ function Arena({
                 const { port1, port2 } = new MessageChannel();
                 match.current?.attach(port1);
                 event.currentTarget.contentWindow?.postMessage("duel:init", "*", [port2]);
+                sendLanguage(event.currentTarget);
               }}
             />
           )}
@@ -431,27 +441,31 @@ function Arena({
           {board?.situation && (
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
               <span className={colors[0]}>
-                蓝方 {view.pilots[0].plan === null ? board.stats?.[0] : meta.tactics[view.pilots[0].plan]}
+                {t("蓝方")}{" "}
+                {t(view.pilots[0].plan === null ? board.stats?.[0] : meta.tactics[view.pilots[0].plan])}
               </span>
               <span className="text-slate-200">
-                {done && board.finished ? sides[board.winner] + "获胜" : board.situation}
+                {t(done && board.finished ? sides[board.winner] + "获胜" : board.situation)}
               </span>
               <span className={colors[1]}>
-                粉方 {view.pilots[1].plan === null ? board.stats?.[1] : meta.tactics[view.pilots[1].plan]}
+                {t("粉方")}{" "}
+                {t(view.pilots[1].plan === null ? board.stats?.[1] : meta.tactics[view.pilots[1].plan])}
               </span>
             </div>
           )}
           <p>
-            {meta.goal}{" "}
-            {game === "corsair"
-              ? "风向随航次变化。"
-              : game === "apex"
-                ? "同时冲线则加赛。"
-                : game === "hockey"
-                  ? "死球自动重发。"
-                  : game === "strike"
-                    ? "双倒重赛本局。"
-                    : "同时出局自动加赛。"}
+            {t(meta.goal)}{" "}
+            {t(
+              game === "corsair"
+                ? "风向随航次变化。"
+                : game === "apex"
+                  ? "同时冲线则加赛。"
+                  : game === "hockey"
+                    ? "死球自动重发。"
+                    : game === "strike"
+                      ? "双倒重赛本局。"
+                      : "同时出局自动加赛。",
+            )}
           </p>
           <p className="flex flex-wrap gap-3 text-xs text-slate-400">
             {"original" in source ? (
@@ -462,7 +476,7 @@ function Arena({
                 className="inline-flex items-center gap-1 hover:text-sky-300"
               >
                 <ExternalLink size={13} />
-                GoalGazer 原创 · 游戏源码
+                {t("GoalGazer 原创 · 游戏源码")}
               </a>
             ) : (
               <>
@@ -476,7 +490,7 @@ function Arena({
                   {source.repo}
                 </a>
                 <a href={"/arcade/duel-" + game + ".LICENSE.txt"} target="_blank" rel="noreferrer">
-                  开源许可
+                  {t("开源许可")}
                 </a>
               </>
             )}
@@ -489,11 +503,11 @@ function Arena({
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-bold text-white">
-            {mode === "local" ? "同屏对战" : mode === "host" ? "好友房 · 蓝方" : "好友房 · 粉方"}
+            {t(mode === "local" ? "同屏对战" : mode === "host" ? "好友房 · 蓝方" : "好友房 · 粉方")}
           </h2>
           {!active && !done && (
             <button className={button} onClick={() => change(game, mode === "local" ? "host" : "local")}>
-              {mode === "local" ? "创建好友房" : "返回同屏"}
+              {t(mode === "local" ? "创建好友房" : "返回同屏")}
             </button>
           )}
         </div>
@@ -506,17 +520,17 @@ function Arena({
               : "border-sky-400/20 bg-sky-500/10 text-sky-200")
           }
         >
-          {status}
+          {t(status)}
         </p>
         {mode === "guest" && !connectedByUser && !done && (
           <button className={primary} onClick={join}>
-            加入好友房
+            {t("加入好友房")}
           </button>
         )}
         {invite && (
           <div>
             <label className="text-xs text-slate-400">
-              邀请链接
+              {t("邀请链接")}
               <input readOnly className={field} value={invite} onFocus={(e) => e.target.select()} />
             </label>
             <button
@@ -531,14 +545,15 @@ function Arena({
                 }
               }}
             >
-              {copied ? "链接已复制" : "复制邀请链接"}
+              {t(copied ? "链接已复制" : "复制邀请链接")}
             </button>
           </div>
         )}
         {!done && !active && mode !== "local" && (
           <p className="text-xs leading-5 text-slate-400">
-            只与信任的好友联机。PeerJS 协助建立 WebRTC
-            连接，双方可能看到彼此的网络地址。双方点击准备后才会调用模型。
+            {t(
+              "只与信任的好友联机。PeerJS 协助建立 WebRTC 连接，双方可能看到彼此的网络地址。双方点击准备后才会调用模型。",
+            )}
           </p>
         )}
         {!active &&
@@ -547,7 +562,7 @@ function Arena({
             const side = i + Number(mode === "guest");
             return (
               <fieldset key={i} className="min-w-0 space-y-2 border-t border-slate-700 pt-2">
-                <legend className={"pr-3 text-sm font-bold " + colors[side]}>{sides[side]}</legend>
+                <legend className={"pr-3 text-sm font-bold " + colors[side]}>{t(sides[side])}</legend>
                 <ProfileControls
                   slot={mode === "local" ? (i === 0 ? "blue" : "pink") : "online"}
                   seat={seat}
@@ -563,38 +578,40 @@ function Arena({
           <>
             <div className="rounded-xl border border-sky-400/20 bg-sky-500/5 p-3">
               <h3 className="font-bold text-sky-200 text-sm">
-                {short ? "短测 · 有用量保护" : "实时竞赛 · 不限时、不限步数"}
+                {t(short ? "短测 · 有用量保护" : "实时竞赛 · 不限时、不限步数")}
               </h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
-                双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
-                {game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。"}
-                {game === "apex" && "模型选择过弯、跟车或争抢加速带，以及氮气释放时机。"}
-                {game === "corsair" && "模型选择航行策略和火力配置，船只自动追击、拾宝和返港。"}
-                {game === "frontline" && "双方模型各自决定主力兵种、扩建时机与进攻路线。"}
-                {game === "strike" && "双方模型各自决定招式和节奏，角色实时判断距离、格挡和连招。"}
-                {game === "orbit" && "模型根据血量、弹道威胁和对方打法，组合 4 种走位与 3 种火力。"}
-                {game === "hockey" && "模型根据比分、来球与对手站位，组合 4 种阵型与 3 条射门路线。"}
-                失败时沿用该方上次的模型指令。
-                {short ? "达到上限前可手动结束。" : "一直玩到分出胜负，可随时手动结束。"}
+                {t("双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每")} {PLAN_MS / 1000}{" "}
+                {t("秒独立更新。")}{" "}
+                {t(game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。")}
+                {t(game === "apex" && "模型选择过弯、跟车或争抢加速带，以及氮气释放时机。")}
+                {t(game === "corsair" && "模型选择航行策略和火力配置，船只自动追击、拾宝和返港。")}
+                {t(game === "frontline" && "双方模型各自决定主力兵种、扩建时机与进攻路线。")}
+                {t(game === "strike" && "双方模型各自决定招式和节奏，角色实时判断距离、格挡和连招。")}
+                {t(game === "orbit" && "模型根据血量、弹道威胁和对方打法，组合 4 种走位与 3 种火力。")}
+                {t(game === "hockey" && "模型根据比分、来球与对手站位，组合 4 种阵型与 3 条射门路线。")}{" "}
+                {t("失败时沿用该方上次的模型指令。")}{" "}
+                {t(short ? "达到上限前可手动结束。" : "一直玩到分出胜负，可随时手动结束。")}
               </p>
             </div>
             <p className="text-xs leading-5 text-slate-400">
               <LockKeyhole size={13} className="mr-1 inline text-emerald-300" />
-              仅在私人设备保存，使用同一浏览器配置的人可读取密钥。
-              {mode === "local" ? "蓝粉双方分别保存。" : "好友房只保存自己的配置。"}密钥直连所选平台。
+              {t("仅在私人设备保存，使用同一浏览器配置的人可读取密钥。")}{" "}
+              {t(mode === "local" ? "蓝粉双方分别保存。" : "好友房只保存自己的配置。")}{" "}
+              {t("密钥直连所选平台。")}
             </p>
             <p className="text-xs leading-5 text-amber-300">
-              {!short && "请求总数不限，长局会持续消耗 Token。"}
-              首条指令异常最多重试一次，已发出的请求可能计费。
+              {t(!short && "请求总数不限，长局会持续消耗 Token。")}{" "}
+              {t("首条指令异常最多重试一次，已发出的请求可能计费。")}
             </p>
             {mode === "local" && game === "bubble" && (
               <label className="flex items-center gap-2 text-xs text-slate-300">
                 <input type="checkbox" checked={short} onChange={(e) => setShort(e.target.checked)} />
-                短测 · 最多 35 秒，每方最多 2 次请求（含重试）
+                {t("短测 · 最多 35 秒，每方最多 2 次请求（含重试）")}
               </label>
             )}
             {error && seats.every((s) => s.apiKey.trim()) && (
-              <p className="text-xs text-amber-300">{error}</p>
+              <p className="text-xs text-amber-300">{t(error)}</p>
             )}
             <button
               className={primary}
@@ -605,7 +622,7 @@ function Arena({
                 match.current?.start(seats, short);
               }}
             >
-              {mode === "local" ? "开始对战" : "确认准备"}
+              {t(mode === "local" ? "开始对战" : "确认准备")}
             </button>
           </>
         )}
@@ -614,7 +631,7 @@ function Arena({
             className={button + " w-full text-rose-300"}
             onClick={() => match.current?.end("已手动停止")}
           >
-            结束对局
+            {t("结束对局")}
           </button>
         )}
         {done && (
@@ -623,22 +640,24 @@ function Arena({
             className={primary}
             onClick={() => change(game, mode === "host" ? "host" : "local")}
           >
-            {settling ? "结算中 · 等待用量回执" : mode === "host" ? "创建新房间" : "返回同屏准备"}
+            {t(settling ? "结算中 · 等待用量回执" : mode === "host" ? "创建新房间" : "返回同屏准备")}
           </button>
         )}
         {(phase === "opening" || phase === "playing" || done) && board && (
           <>
             <p className="text-xs text-slate-400">
-              {board.round > 1
-                ? "同时出局 · 加赛第 " + (board.round - 1) + " 场"
-                : short
-                  ? "短测 · 最多 35 秒"
-                  : "不限时 · 不限步数"}
-              　·　已进行 {board.turn} 步
+              {t(
+                board.round > 1
+                  ? "同时出局 · 加赛第 " + (board.round - 1) + " 场"
+                  : short
+                    ? "短测 · 最多 35 秒"
+                    : "不限时 · 不限步数",
+              )}
+              　{t("· 已进行")} {board.turn} {t("步")}
             </p>
             {view.offline && (
               <p className="text-xs leading-5 text-amber-300">
-                与好友失去同步，已停止模型请求。接下来的比分仅限本机。
+                {t("与好友失去同步，已停止模型请求。接下来的比分仅限本机。")}
               </p>
             )}
             {view.pilots.map((pilot, i) => {
@@ -647,26 +666,26 @@ function Arena({
                 <div
                   key={sides[i]}
                   className="rounded-xl border border-slate-700 bg-slate-950/50 p-3 text-xs"
-                  aria-label={sides[i] + "指挥台"}
+                  aria-label={t(sides[i] + "指挥台")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <strong className={colors[i]}>{sides[i]}</strong>
+                    <strong className={colors[i]}>{t(sides[i])}</strong>
                     <span className="font-bold text-sm">
-                      {pilot.plan === null ? "尚无指令" : meta.tactics[pilot.plan]}
+                      {t(pilot.plan === null ? "尚无指令" : meta.tactics[pilot.plan])}
                     </span>
                   </div>
                   {board.stats && (
-                    <div className="mt-1 font-mono tabular-nums text-slate-300">{board.stats[i]}</div>
+                    <div className="mt-1 font-mono tabular-nums text-slate-300">{t(board.stats[i])}</div>
                   )}
                   {mine && pilot.requested && (
                     <div className="mt-2 space-y-1 break-all font-mono text-slate-300">
-                      <div>请求 {pilot.requested}</div>
+                      <div>
+                        {t("请求")} {pilot.requested}
+                      </div>
                       <div>
                         {pilot.reported
-                          ? "平台回传 " + pilot.reported
-                          : pilot.thinking
-                            ? "等待平台回执"
-                            : "平台未回传型号"}
+                          ? t("平台回传 ") + pilot.reported
+                          : t(pilot.thinking ? "等待平台回执" : "平台未回传型号")}
                       </div>
                     </div>
                   )}
@@ -676,30 +695,35 @@ function Arena({
                         pilot.thinking ? "text-cyan-300" : pilot.status.includes("·") ? "text-amber-300" : ""
                       }
                     >
-                      {pilot.thinking
-                        ? done
-                          ? "结算中"
-                          : phase === "opening"
-                            ? "请求首条战术中"
-                            : "分析中 · 持续行动"
-                        : pilot.status}
+                      {t(
+                        pilot.thinking
+                          ? done
+                            ? "结算中"
+                            : phase === "opening"
+                              ? "请求首条战术中"
+                              : "分析中 · 持续行动"
+                          : pilot.status,
+                      )}
                     </span>
                     {mine && (
                       <span className="tabular-nums">
-                        {pilot.calls} 次 · 有效 {pilot.accepted} · {pilot.missing > 0 && "已确认 "}
+                        {pilot.calls} {t("次 · 有效")} {pilot.accepted} · {t(pilot.missing > 0 && "已确认 ")}
                         {pilot.tokens} tokens
                       </span>
                     )}
                   </div>
                   {mine && (
                     <div className="mt-1 text-slate-400">
-                      {pilot.source && "指令来自 #" + pilot.source + " · "}触及上限 {pilot.clipped} 次
-                      {pilot.reasoning !== undefined && " · 推理 " + pilot.reasoning}
+                      {t(pilot.source && "指令来自 #" + pilot.source + " · ")} {t("触及上限")} {pilot.clipped}{" "}
+                      {t("次")}
+                      {t(pilot.reasoning !== undefined && " · 推理 " + pilot.reasoning)}
                       {pilot.missing > 0 && (
-                        <div className="text-amber-300">用量未回传 {pilot.missing} 笔，实际用量可能更高</div>
+                        <div className="text-amber-300">
+                          {t("用量未回传")} {pilot.missing} {t("笔，实际用量可能更高")}
+                        </div>
                       )}
                       {pilot.unexpectedReasoning && (
-                        <div className="text-amber-300">已请求关闭推理，平台仍报告了推理 Token。</div>
+                        <div className="text-amber-300">{t("已请求关闭推理，平台仍报告了推理 Token。")}</div>
                       )}
                     </div>
                   )}
@@ -707,11 +731,12 @@ function Arena({
               );
             })}
             <div className="border-t border-slate-700 pt-3">
-              <h3 className="mb-2 font-semibold text-sm">战术动态</h3>
+              <h3 className="mb-2 font-semibold text-sm">{t("战术动态")}</h3>
               <p className="mb-2 text-xs leading-5 text-slate-400">
-                {mode === "local" ? "每次请求" : "仅本方请求"}显示实测耗时和新增用量。未回传的用量不计入合计。
+                {t(mode === "local" ? "每次请求" : "仅本方请求")}{" "}
+                {t("显示实测耗时和新增用量。未回传的用量不计入合计。")}
               </p>
-              <div className="max-h-64 space-y-2 overflow-auto text-xs" aria-label="战术记录">
+              <div className="max-h-64 space-y-2 overflow-auto text-xs" aria-label={t("战术记录")}>
                 {view.log.map((entry, i) => (
                   <div
                     key={view.log.length - i}
@@ -719,9 +744,9 @@ function Arena({
                   >
                     <div className="flex gap-2">
                       <span className="text-slate-400">
-                        {entry.time ? (entry.time / 1000).toFixed(1) + "s" : "赛前"}
+                        {t(entry.time ? (entry.time / 1000).toFixed(1) + "s" : "赛前")}
                       </span>
-                      <span className={colors[entry.side]}>{sides[entry.side]}</span>
+                      <span className={colors[entry.side]}>{t(sides[entry.side])}</span>
                       <span
                         className={
                           entry.text.includes("·") &&
@@ -731,16 +756,16 @@ function Arena({
                             : "text-slate-100"
                         }
                       >
-                        {entry.text}
+                        {t(entry.text)}
                       </span>
                     </div>
                     {entry.usage && (
                       <div className="mt-1 font-mono text-slate-400">
                         #{entry.usage.request} · {entry.usage.ms} ms ·{" "}
-                        {entry.usage.tokens === null ? "用量未回传" : "+" + entry.usage.tokens + " tokens"}
+                        {t(entry.usage.tokens === null ? "用量未回传" : "+" + entry.usage.tokens + " tokens")}
                         {entry.usage.model && <div className="break-all">{entry.usage.model}</div>}
-                        {entry.usage.tuning && <div>{entry.usage.tuning}</div>}
-                        {entry.usage.breakdown && <div>{entry.usage.breakdown}</div>}
+                        {entry.usage.tuning && <div>{t(entry.usage.tuning)}</div>}
+                        {entry.usage.breakdown && <div>{t(entry.usage.breakdown)}</div>}
                       </div>
                     )}
                   </div>

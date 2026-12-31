@@ -1,3 +1,4 @@
+import { watchLanguage } from "../lib/frame-language";
 // The opaque iframe owns the game clock. It never receives model settings or network access.
 export function mount(create) {
   window.addEventListener("message", async function init(e) {
@@ -7,7 +8,9 @@ export function mount(create) {
     const fail = () => port.postMessage({ error: true });
     try {
       let round = 1;
-      let game = await create(round);
+      let game;
+      watchLanguage(() => game?.draw?.());
+      game = await create(round);
       let nextFrame = 0;
       let turn = 0,
         busy = false,

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../Language";
 
 import React, {
   forwardRef,
@@ -88,6 +89,9 @@ export const TopShooterCanvas = forwardRef<
   GameEngineHandle,
   TopShooterCanvasProps
 >(function TopShooterCanvas({ isRunning, speedMultiplier, onTelemetry }, ref) {
+  const ui=useTranslation();
+  const translate=useRef(ui);
+  translate.current=ui;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runningRef = useRef(isRunning);
   const speedRef = useRef(speedMultiplier);
@@ -674,7 +678,7 @@ ${wDesc}
       ctx.font = "bold 12px Inter, sans-serif";
       ctx.textAlign = "left";
       ctx.fillText(
-        `Top-Shooter · 武器: ${TOP_WEAPONS[p.weaponIndex].name}`,
+        translate.current(`Top-Shooter · 武器: ${TOP_WEAPONS[p.weaponIndex].name}`),
         24,
         35
       );
@@ -686,7 +690,7 @@ ${wDesc}
         ctx.fillStyle = "#c084fc";
         ctx.font = "bold 20px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("肉鸽升级强化 · 等待 AI 自主三选一", CANVAS_W / 2, 130);
+        ctx.fillText(translate.current("肉鸽升级强化 · 等待 AI 自主三选一"), CANVAS_W / 2, 130);
 
         s.pendingUpgrades.forEach((u, idx) => {
           const cw = 210;
@@ -703,10 +707,10 @@ ${wDesc}
           ctx.fillText(`UPGRADE #${idx}`, cx + cw / 2, cy + 32);
           ctx.fillStyle = "#ffffff";
           ctx.font = "bold 17px Inter, sans-serif";
-          ctx.fillText(u.title, cx + cw / 2, cy + 72);
+          ctx.fillText(translate.current(u.title), cx + cw / 2, cy + 72);
           ctx.fillStyle = "#cbd5e1";
           ctx.font = "12px Inter, sans-serif";
-          ctx.fillText(u.desc, cx + cw / 2, cy + 110);
+          ctx.fillText(translate.current(u.desc), cx + cw / 2, cy + 110);
         });
       }
 
@@ -717,14 +721,14 @@ ${wDesc}
         ctx.font = "bold 34px Outfit, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(
-          s.status === "victory" ? "AI 肉鸽通关！" : "战斗结束 · GAME OVER",
+          translate.current(s.status === "victory" ? "AI 肉鸽通关！" : "战斗结束 · GAME OVER"),
           CANVAS_W / 2,
           CANVAS_H / 2 - 14
         );
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "15px Inter, sans-serif";
         ctx.fillText(
-          `波次 ${s.wave}/${s.maxWaves} · 击杀 ${s.kills} · 得分 ${s.score}`,
+          translate.current(`波次 ${s.wave}/${s.maxWaves} · 击杀 ${s.kills} · 得分 ${s.score}`),
           CANVAS_W / 2,
           CANVAS_H / 2 + 24
         );
@@ -774,7 +778,7 @@ ${wDesc}
         className="block w-full h-auto select-none pointer-events-none"
       />
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-purple-400/30 bg-slate-950/80 px-2.5 py-1 text-[11px] font-medium text-purple-300 backdrop-blur">
-        俯视角弹幕 · 仅 AI 自动操控
+        {ui("俯视角弹幕 · 仅 AI 自动操控")}
       </div>
     </div>
   );

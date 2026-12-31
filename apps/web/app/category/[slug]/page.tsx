@@ -1,5 +1,7 @@
+import { GamePreview,T } from "@/components/Language";
+
 import React from "react";
-import Image from "next/image";
+
 import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -53,10 +55,10 @@ export default function CategoryPage({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/70 px-3 py-1.5 font-medium text-slate-300 hover:border-sky-400/50 hover:text-white transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回选择类型
+            <T value={"返回选择类型"} />
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-          <span className="font-semibold text-white">{category.name}</span>
+          <span className="font-semibold text-white"><T value={category.name} /></span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -74,7 +76,7 @@ export default function CategoryPage({
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {c.name}
+                <T value={c.name} />
               </Link>
             );
           })}
@@ -93,13 +95,13 @@ export default function CategoryPage({
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-900/80 px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-slate-300 mb-3">
               <CategoryIcon className="h-3.5 w-3.5" style={{ color: category.accentFrom }} />
-              {category.enName} · {games.length} 款收录作品
+              {category.enName} · {games.length} <T value={"款收录作品"} />
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-black text-white">
-              {category.name}
+              <T value={category.name} />
             </h1>
             <p className="mt-2.5 text-sm text-slate-400 leading-relaxed">
-              {category.description}
+              <T value={category.description} />
             </p>
           </div>
 
@@ -110,7 +112,7 @@ export default function CategoryPage({
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-sky-300"
               >
                 <Sparkles className="h-3 w-3" />
-                {tag}
+                <T value={tag} />
               </span>
             ))}
           </div>
@@ -125,10 +127,7 @@ export default function CategoryPage({
             className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-800/90 bg-[#0d1426]/95 transition duration-300 hover:-translate-y-1 hover:border-sky-400/50 hover:shadow-2xl hover:shadow-sky-500/10"
           >
             {(game.engine === "turn-based" || game.frameHeight) && (
-              <Link href={`/play/${game.id}`} aria-label={`预览并进入${game.cnName}`} className="relative block overflow-hidden">
-                <Image src={`/previews/${game.id}.${game.frameHeight ? "jpg" : "webp"}`} alt={game.cnName + "开局画面"} width={1260} height={819}
-                  unoptimized className="w-full transition-transform duration-500 group-hover:scale-[1.025]" />
-              </Link>
+              <GamePreview id={game.id} name={game.cnName} extension={game.frameHeight?"jpg":"webp"}/>
             )}
             {/* Visual Header Artwork */}
             <div
@@ -152,16 +151,16 @@ export default function CategoryPage({
                     backgroundColor: `${game.accentHex}1a`,
                   }}
                 >
-                  难度 · {game.difficulty}
+                  <T value={"难度 ·"} /> <T value={game.difficulty} />
                 </span>
               </div>
 
               <div className="relative">
                 <div className="text-[11px] font-mono text-slate-300/90">
-                  {game.name}
+                  <T value={category.name} />
                 </div>
                 <h2 className="font-display text-xl font-extrabold text-white mt-0.5 group-hover:text-sky-300 transition">
-                  {game.cnName}
+                  <T value={game.cnName} />
                 </h2>
               </div>
             </div>
@@ -170,10 +169,10 @@ export default function CategoryPage({
             <div className="flex flex-1 flex-col justify-between p-5">
               <div>
                 <p className="text-xs font-semibold text-sky-300/90 mb-2">
-                  {game.tagline}
+                  <T value={game.tagline} />
                 </p>
                 <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                  {game.description}
+                  <T value={game.description} />
                 </p>
 
                 {/* Features */}
@@ -183,7 +182,7 @@ export default function CategoryPage({
                       key={feat}
                       className="rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1 text-[11px] text-slate-300"
                     >
-                      {feat}
+                      <T value={feat} />
                     </span>
                   ))}
                 </div>
@@ -192,7 +191,7 @@ export default function CategoryPage({
                 <div className="mb-4 rounded-xl border border-slate-800/80 bg-slate-950/50 p-3">
                   <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
                     <Bot className="h-3 w-3 text-purple-400" />
-                    LLM 可执行指令集
+                    <T value={"LLM 可执行指令集"} />
                   </div>
                   <div className="flex flex-wrap gap-1">
                     {game.aiCapabilities.map((cap) => (
@@ -200,7 +199,7 @@ export default function CategoryPage({
                         key={cap}
                         className="rounded bg-purple-500/10 border border-purple-400/20 px-1.5 py-0.5 font-mono text-[10px] text-purple-300"
                       >
-                        {cap}
+                        <T value={cap} />
                       </code>
                     ))}
                   </div>
@@ -216,7 +215,7 @@ export default function CategoryPage({
                   className="flex items-center justify-between text-[11px] text-slate-400 hover:text-sky-300 transition"
                 >
                   <span className="truncate font-mono">
-                    {game.engine === "turn-based" ? "本站原创" : game.engine === "original" ? "原版项目" : "灵感项目"} · {game.sourceRepo}
+                    <T value={game.engine === "turn-based" ? "本站原创" : game.engine === "original" ? "原版项目" : "灵感项目"} /> · {game.sourceRepo}
                   </span>
                   <ExternalLink className="h-3 w-3 shrink-0 ml-2" />
                 </a>
@@ -226,7 +225,7 @@ export default function CategoryPage({
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-sky-500/20 hover:brightness-110 transition"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  进入 AI 自动游玩
+                  <T value={"进入 AI 自动游玩"} />
                 </Link>
               </div>
             </div>

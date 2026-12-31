@@ -1,3 +1,4 @@
+import { T } from "@/components/Language";
 import Link from "next/link";
 import Battle from "@/components/Battle";
 import { PageSchema } from "@/components/PageSchema";
@@ -9,7 +10,7 @@ export default function Lobby() {
       <PageSchema page={battle} />
       <Battle />
       <section className="mx-auto max-w-7xl px-4 sm:px-7">
-        <h2 className="mb-4 text-xl font-bold">双人对战游戏与规则</h2>
+        <h2 className="mb-4 text-xl font-bold"><T value={"双人对战游戏与规则"} /></h2>
         <div className="grid gap-4 md:grid-cols-2">
           {versusPages.map((page) => (
             <Link
@@ -17,8 +18,8 @@ export default function Lobby() {
               href={page.path}
               className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 hover:border-cyan-400"
             >
-              <h3 className="font-bold text-sky-300">{page.name} →</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-300">{page.description}</p>
+              <h3 className="font-bold text-sky-300"><T value={page.name} /> →</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-300"><T value={page.description} /></p>
             </Link>
           ))}
         </div>

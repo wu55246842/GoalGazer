@@ -1,3 +1,4 @@
+import {english} from "@/lib/english";
 import { absolute, pages, guide, models, providers } from "@/lib/discovery";
 import { answers, modelAnswers, tips } from "@/lib/answers";
 import { protocols, type Protocol } from "@/lib/platforms";
@@ -18,7 +19,7 @@ export function GET() {
     for (const [q, a] of p === guide ? answers : p === models ? modelAnswers : [])
       lines.push("### " + q, "", a, "");
   }
-  return new Response(lines.join("\n"), {
+  return new Response(lines.map(english).join("\n"), {
     headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex" },
   });
 }

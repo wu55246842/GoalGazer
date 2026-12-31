@@ -1,3 +1,4 @@
+import { T } from "@/components/Language";
 import React from "react";
 import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
@@ -30,18 +31,18 @@ export default function HomePage() {
       <section className="text-center max-w-3xl mx-auto mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-4 py-1.5 text-xs font-semibold text-sky-300 mb-5">
           <Sparkles className="h-3.5 w-3.5" />
-          <span>多平台大模型驱动 · 100% AI 自动游玩</span>
+          <span><T value={"多平台大模型驱动 · 100% AI 自动游玩"} /></span>
         </div>
 
-        <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]">
+        <h1 className="font-display text-[clamp(1.5rem,7.45vw,2.25rem)] sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12]">
           GoalGazer AI Arcade
           <span className="block bg-gradient-to-r from-sky-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent mt-1">
-            让大模型自动玩游戏
+            <T value={"让大模型自动玩游戏"} />
           </span>
         </h1>
 
         <p className="mt-5 text-sm sm:text-base text-slate-400 leading-relaxed">
-          {home.description}
+          <T value={home.description} />
         </p>
 
         <HomeSettings />
@@ -50,8 +51,8 @@ export default function HomePage() {
       <Link href="/battle" className="group mb-3 flex items-center gap-4 rounded-2xl border border-cyan-400/25 bg-gradient-to-r from-cyan-500/10 via-indigo-500/15 to-pink-500/10 p-5 transition hover:border-cyan-300/65 sm:px-7">
         <Swords className="h-8 w-8 shrink-0 text-cyan-300" />
         <div className="flex-1">
-          <h2 className="text-lg font-bold text-white">双人 AI 对战 <span className="ml-2 font-mono text-sm text-pink-300">1 V 1</span></h2>
-          <p className="mt-1 text-sm text-slate-300">八款实时对战游戏，从赛道竞速、海战夺旗到即时战略和街机格斗 · 双方独立指挥，各用自己的密钥</p>
+          <h2 className="text-lg font-bold text-white"><T value={"双人 AI 对战"} /> <span className="ml-2 font-mono text-sm text-pink-300">1 V 1</span></h2>
+          <p className="mt-1 text-sm text-slate-300"><T value={"八款实时对战游戏，从赛道竞速、海战夺旗到即时战略和街机格斗 · 双方独立指挥，各用自己的密钥"} /></p>
         </div>
         <ArrowRight className="text-cyan-300 transition group-hover:translate-x-1" />
       </Link>
@@ -62,9 +63,9 @@ export default function HomePage() {
             className="group overflow-hidden rounded-xl border border-slate-800 bg-[#0d1426] transition hover:-translate-y-1 hover:border-sky-400/60">
             <Image src={`/previews/${id}.jpg`} alt="" unoptimized width={1200} height={700} className="w-full" />
             <div className="flex items-center justify-between gap-1 p-3 sm:px-5 sm:py-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
-                <span className="text-sm font-bold text-white sm:text-lg">{duels[id].name}</span>
-                <span className={`text-xs sm:text-sm ${id === "frontline" || id === "apex" ? "text-cyan-300" : "text-pink-300"}`}>{duels[id].genre}</span>
+              <div className="flex flex-col sm:gap-1">
+                <span className="text-sm font-bold text-white sm:text-lg"><T value={duels[id].name} /></span>
+                <span className={`text-xs sm:text-sm ${id === "frontline" || id === "apex" ? "text-cyan-300" : "text-pink-300"}`}><T value={duels[id].genre} /></span>
               </div>
               <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-1 sm:h-5 sm:w-5" />
             </div>
@@ -74,7 +75,7 @@ export default function HomePage() {
 
       <section aria-labelledby="latest" className="mb-10">
         <h2 id="latest" className="mb-4 flex items-center gap-2.5 text-xl font-bold text-white">
-          <Sparkles className="h-5 w-5 text-amber-300" />最近上架
+          <Sparkles className="h-5 w-5 text-amber-300" /><T value={"最近上架"} />
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {GAMES.filter(game => game.frameHeight).slice(-5).map(game => (
@@ -84,7 +85,7 @@ export default function HomePage() {
                 className="w-full" />
               <span className="flex items-center justify-center gap-2 py-2 text-xs font-semibold text-white sm:py-3 sm:text-sm">
                 <Play className="hidden h-3.5 w-3.5 sm:block" style={{color: game.accentHex}} />
-                {game.cnName}
+                <T value={game.cnName} />
               </span>
             </Link>
           ))}
@@ -97,14 +98,14 @@ export default function HomePage() {
           <div>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
               <Zap className="h-5 w-5 text-sky-400" />
-              选择游玩类型
+              <T value={"选择游玩类型"} />
             </h2>
             <p className="text-xs text-slate-400 mt-1">
-              点击下方任意游戏类型，查看该分类下收录的全部游戏
+              <T value={"点击下方任意游戏类型，查看该分类下收录的全部游戏"} />
             </p>
           </div>
           <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-            单人区共 {CATEGORIES.length} 大类型 · {GAMES.length} 款游戏
+            <T value={"单人区共"} /> {CATEGORIES.length} <T value={"大类型 ·"} /> {GAMES.length} <T value={"款游戏"} />
           </span>
         </div>
 
@@ -147,7 +148,7 @@ export default function HomePage() {
                       <span
                         className={`rounded-full border px-3 py-1 text-xs font-semibold ${cat.badgeColor}`}
                       >
-                        {catGames.length} 款游戏可玩
+                        {catGames.length} <T value={"款游戏可玩"} />
                       </span>
                     </div>
                   </div>
@@ -155,24 +156,24 @@ export default function HomePage() {
                   {/* Titles */}
                   <div className="mb-3">
                     <div className="text-xs font-mono uppercase tracking-widest text-slate-400">
-                      {cat.enName}
+                      {String(CATEGORIES.indexOf(cat)+1).padStart(2,"0")} / {String(CATEGORIES.length).padStart(2,"0")}
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white mt-0.5 group-hover:text-sky-300 transition">
-                      {cat.name}
+                      <T value={cat.name} />
                     </h3>
                     <p className="text-xs font-medium text-sky-300/90 mt-1">
-                      {cat.tagline}
+                      <T value={cat.tagline} />
                     </p>
                   </div>
 
                   <p className="text-sm text-slate-400 leading-relaxed mb-6">
-                    {cat.description}
+                    <T value={cat.description} />
                   </p>
 
                   {/* Preview of games inside this category */}
                   <div className="mb-6">
                     <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2.5">
-                      本类型包含游戏
+                      <T value={"本类型包含游戏"} />
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {catGames.map((g) => (
@@ -184,7 +185,7 @@ export default function HomePage() {
                             className="h-2 w-2 rounded-full"
                             style={{ backgroundColor: g.accentHex }}
                           />
-                          {g.cnName}
+                          <T value={g.cnName} />
                         </span>
                       ))}
                     </div>
@@ -197,7 +198,7 @@ export default function HomePage() {
                         key={f}
                         className="rounded-lg bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300"
                       >
-                        AI · {f}
+                        AI · <T value={f} />
                       </span>
                     ))}
                   </div>
@@ -207,7 +208,7 @@ export default function HomePage() {
                 <div className="flex items-center justify-between border-t border-slate-800/80 pt-5 mt-2">
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-white group-hover:text-sky-300 transition">
                     <Play className="h-4 w-4 fill-current" />
-                    查看全部 {catGames.length} 款游戏
+                    <T value={"查看全部"} /> {catGames.length} <T value={"款游戏"} />
                   </span>
                   <span className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-700 bg-slate-800/80 text-slate-300 group-hover:border-sky-400 group-hover:bg-sky-500 group-hover:text-white transition">
                     <ArrowRight className="h-4 w-4" />
@@ -220,14 +221,14 @@ export default function HomePage() {
       </section>
 
       <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold text-sky-300">
-        <Link href="/guide">新手指南与常见问题 →</Link>
-        <Link href="/models">支持哪些模型平台？ →</Link>
+        <Link href="/guide"><T value={"新手指南与常见问题 →"} /></Link>
+        <Link href="/models"><T value={"支持哪些模型平台？ →"} /></Link>
       </div>
       {/* How AI Autonomous Play Works */}
       <section className="rounded-3xl border border-slate-800/80 bg-[#0b1122]/90 p-6 sm:p-8">
         <h2 className="font-display text-lg font-bold text-white mb-5 flex items-center gap-2">
           <Bot className="h-5 w-5 text-purple-400" />
-          AI 自动游玩流程
+          <T value={"AI 自动游玩流程"} />
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
@@ -235,10 +236,10 @@ export default function HomePage() {
               <KeyRound className="h-4 w-4" />
             </div>
             <h3 className="text-sm font-bold text-white mb-1">
-              1. 配置平台、模型和密钥
+              <T value={"1. 配置平台、模型和密钥"} />
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              可选 OpenAI、Claude、Gemini、DeepSeek、通义千问、OpenRouter 等平台，也可以填写自己的兼容接口地址。
+              <T value={"可选 OpenAI、Claude、Gemini、DeepSeek、通义千问、OpenRouter 等平台，也可以填写自己的兼容接口地址。"} />
             </p>
           </div>
 
@@ -247,10 +248,10 @@ export default function HomePage() {
               <Cpu className="h-4 w-4" />
             </div>
             <h3 className="text-sm font-bold text-white mb-1">
-              2. 实时态势感知 + 多模态可选
+              <T value={"2. 实时态势感知 + 多模态可选"} />
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              游戏把敌军位置、库存、天气或手牌等当前信息发送给模型，也可以附上游戏截图。
+              <T value={"游戏把敌军位置、库存、天气或手牌等当前信息发送给模型，也可以附上游戏截图。"} />
             </p>
           </div>
 
@@ -259,10 +260,10 @@ export default function HomePage() {
               <Terminal className="h-4 w-4" />
             </div>
             <h3 className="text-sm font-bold text-white mb-1">
-              3. 查看 AI 决策与执行结果
+              <T value={"3. 查看 AI 决策与执行结果"} />
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed">
-              控制台记录每次决策的理由、执行结果、延迟和 Token 用量。荒原哨站仅在升级选卡时请求模型。
+              <T value={"控制台记录每次决策的理由、执行结果、延迟和 Token 用量。荒原哨站仅在升级选卡时请求模型。"} />
             </p>
           </div>
         </div>

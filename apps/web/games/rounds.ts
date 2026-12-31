@@ -1,3 +1,4 @@
+import { display as ui, watchLanguage } from "../lib/frame-language";
 import { installGame } from "../bridge/runtime";
 
 type Move = { action: string; [key: string]: string };
@@ -31,6 +32,7 @@ export function mount(create: () => Challenge) {
   let phase: "idle" | "running" | "victory" | "gameover" = "idle";
   let paused = false;
   let last = "等待 AI 开局";
+  let rawResult = last;
   let clock = 0,
     playedAt = -10;
   let frameTime = performance.now();
@@ -48,11 +50,11 @@ export function mount(create: () => Challenge) {
       const item = document.createElement("div");
       const label = document.createElement("b");
       label.textContent = String(amount);
-      item.append(name, label);
+      item.append(ui(name), label);
       section.append(item);
     }
     result.dataset.phase = phase;
-    result.textContent =
+    rawResult =
       (paused
         ? "已暂停 · "
         : phase === "victory"
@@ -60,8 +62,10 @@ export function mount(create: () => Challenge) {
           : phase === "gameover"
             ? "挑战失败 · "
             : "") + last;
-    button.textContent =
-      phase === "idle" ? "启动 AI" : finished() ? "再来一局" : paused ? "继续托管" : "暂停托管";
+    result.textContent = ui(rawResult);
+    button.textContent = ui(
+      phase === "idle" ? "启动 AI" : finished() ? "再来一局" : paused ? "继续托管" : "暂停托管",
+    );
   }
   function reset() {
     current = create();
@@ -101,7 +105,7 @@ export function mount(create: () => Challenge) {
         resourceValue: value,
         secondaryLabel: objective,
         secondaryValue: String(count),
-        activeDirective: result.textContent!,
+        activeDirective: rawResult,
       };
     },
     decision() {
@@ -128,11 +132,18 @@ export function mount(create: () => Challenge) {
       if (current.won()) phase = "victory";
       else if (turn >= current.limit || !current.choices().length) phase = "gameover";
       display();
-      return { ok: true, summary: result.textContent! };
+      return { ok: true, summary: rawResult };
     },
     snapshot: () => canvas.toDataURL("image/jpeg", 0.78),
   });
   document.body.style.setProperty("--accent", current.accent);
+  watchLanguage(() => {
+    document.querySelector("h1")!.textContent = ui(current.title);
+    document.querySelector("#goal")!.textContent = ui(current.goal);
+    canvas.setAttribute("aria-label", ui(current.title + "对局"));
+    display();
+    render();
+  });
   document.querySelector("small")!.textContent = current.english;
   document.querySelector("h1")!.textContent = current.title;
   document.querySelector("#goal")!.textContent = current.goal;
@@ -173,7 +184,7 @@ export function text(ctx: Brush, label: string, x: number, y: number, size: numb
   ctx.font = `bold ${size}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, x, y);
+  ctx.fillText(ui(label), x, y, Math.max(94, ctx.measureText(label).width * 1.35));
 }
 export function dot(ctx: Brush, x: number, y: number, r: number, color: string | CanvasGradient) {
   ctx.beginPath();

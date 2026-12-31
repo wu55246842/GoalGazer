@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../Language";
 
 import React, {
   forwardRef,
@@ -349,6 +350,9 @@ export const TowerDefenseCanvas = forwardRef<
   { gameId, isRunning, speedMultiplier, onTelemetry },
   ref
 ) {
+  const ui=useTranslation();
+  const translate=useRef(ui);
+  translate.current=ui;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runningRef = useRef(isRunning);
   const speedRef = useRef(speedMultiplier);
@@ -1178,7 +1182,7 @@ ${extraActions.join("\n")}
       ctx.fill();
       ctx.fillStyle = "#070b14";
       ctx.font = "bold 10px Inter, sans-serif";
-      ctx.fillText(gameId === "moyu-defense" ? "工位" : "核心", wpEnd.x - 20, wpEnd.y + 4);
+      ctx.fillText(translate.current(gameId === "moyu-defense" ? "工位" : "核心"), wpEnd.x - 20, wpEnd.y + 4);
 
       // Build Slots
       const occupiedIds = new Set(s.towers.map((tw) => tw.slotId));
@@ -1248,7 +1252,7 @@ ${extraActions.join("\n")}
         ctx.fillText("★".repeat(tw.level), tw.x, tw.y - 24);
         ctx.fillStyle = "#e2e8f0";
         ctx.font = "10px JetBrains Mono, monospace";
-        ctx.fillText(`${tw.id} ${bp.name.slice(0, 2)}`, tw.x, tw.y + 32);
+        ctx.fillText(translate.current(`${tw.id} ${bp.name.slice(0, 2)}`), tw.x, tw.y + 32);
       }
 
       // Hero unit
@@ -1270,7 +1274,7 @@ ${extraActions.join("\n")}
         ctx.fillStyle = "#0f172a";
         ctx.font = "bold 10px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(gameId === "moyu-defense" ? "摸鱼王" : "HERO", s.hero.x, s.hero.y + 3);
+        ctx.fillText(translate.current(gameId === "moyu-defense" ? "摸鱼王" : "HERO"), s.hero.x, s.hero.y + 3);
       }
 
       // Enemies
@@ -1295,7 +1299,7 @@ ${extraActions.join("\n")}
           ctx.fillStyle = "#f8fafc";
           ctx.font = "bold 10px Inter, sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(e.name, e.x, e.y - e.radius - 14);
+          ctx.fillText(translate.current(e.name), e.x, e.y - e.radius - 14);
         }
       }
 
@@ -1323,7 +1327,7 @@ ${extraActions.join("\n")}
         ctx.fillStyle = tx.color;
         ctx.font = "bold 12px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(tx.text, tx.x, tx.y);
+        ctx.fillText(translate.current(tx.text), tx.x, tx.y);
       }
       ctx.globalAlpha = 1;
 
@@ -1344,7 +1348,7 @@ ${extraActions.join("\n")}
         ctx.fillStyle = "#7dd3fc";
         ctx.font = "bold 10px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(s.aiHighlight.label, s.aiHighlight.x, s.aiHighlight.y - 40);
+        ctx.fillText(translate.current(s.aiHighlight.label), s.aiHighlight.x, s.aiHighlight.y - 40);
       }
 
       // Top Canvas Info Pill
@@ -1357,9 +1361,9 @@ ${extraActions.join("\n")}
       ctx.font = "bold 12px Inter, sans-serif";
       ctx.textAlign = "left";
       ctx.fillText(
-        activeBiome
+        translate.current(activeBiome
           ? `${t.title} · 生态: ${activeBiome.name}`
-          : t.title,
+          : t.title),
         24,
         31
       );
@@ -1373,7 +1377,7 @@ ${extraActions.join("\n")}
         ctx.fillStyle = "#67e8f9";
         ctx.font = "bold 12px Inter, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`⚡ 超频 2x (${s.overclockTimer.toFixed(1)}s)`, CANVAS_W - 112, 31);
+        ctx.fillText(translate.current(`⚡ 超频 2x (${s.overclockTimer.toFixed(1)}s)`), CANVAS_W - 112, 31);
       }
 
       // Gameover / Victory Overlay
@@ -1384,14 +1388,14 @@ ${extraActions.join("\n")}
         ctx.font = "bold 34px Outfit, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(
-          s.status === "victory" ? "AI 通关胜利！" : "防线失守 · GAME OVER",
+          translate.current(s.status === "victory" ? "AI 通关胜利！" : "防线失守 · GAME OVER"),
           CANVAS_W / 2,
           CANVAS_H / 2 - 14
         );
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "15px Inter, sans-serif";
         ctx.fillText(
-          `波次 ${s.wave}/${t.maxWaves} · 击杀 ${s.kills} · 得分 ${s.score}`,
+          translate.current(`波次 ${s.wave}/${t.maxWaves} · 击杀 ${s.kills} · 得分 ${s.score}`),
           CANVAS_W / 2,
           CANVAS_H / 2 + 24
         );
@@ -1443,7 +1447,7 @@ ${extraActions.join("\n")}
         className="block w-full h-auto select-none pointer-events-none"
       />
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-sky-400/30 bg-slate-950/80 px-2.5 py-1 text-[11px] font-medium text-sky-300 backdrop-blur">
-        仅 AI 自动操控 · 观战视角
+        {ui("仅 AI 自动操控 · 观战视角")}
       </div>
     </div>
   );

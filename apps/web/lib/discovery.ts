@@ -1,3 +1,5 @@
+import { english } from "./english";
+export { english };
 import type { Metadata } from "next";
 import { CATEGORIES, GAMES, getGamesByCategory, type GameDefinition, type GameCategory } from "./catalog";
 import { games, duelIds, type GameID } from "./duel-catalog";
@@ -87,21 +89,22 @@ export const cardPath = (page: PageInfo) =>
 
 export function pageMetadata(page: PageInfo): Metadata {
   const url = absolute(page.path);
-  const image = { url: absolute(cardPath(page)), width: 1200, height: 630, alt: page.title };
-  const title = page === home ? page.title : page.title + " · GoalGazer";
+  const description = english(page.description);
+  const image = { url: absolute(cardPath(page)), width: 1200, height: 630, alt: english(page.title) };
+  const title = english(page.title) + (page === home ? "" : " · GoalGazer");
   return {
     title,
-    description: page.description,
+    description,
     alternates: { canonical: url },
     openGraph: {
       type: "website",
       url,
       title,
-      description: page.description,
+      description,
       siteName: brand,
-      locale: "zh_CN",
+      locale: "en_US",
       images: [image],
     },
-    twitter: { card: "summary_large_image", title, description: page.description, images: [image] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

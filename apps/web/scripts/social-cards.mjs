@@ -2,10 +2,10 @@ import { chromium } from "@playwright/test";
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
-// Run on a machine with a Simplified Chinese font when adding a page or changing its title.
+// Regenerate when adding a page or changing its default title.
 // Bundle only local catalog data. These previews never read the game or any user settings.
 const bundle = await build({ entryPoints: ["lib/discovery.ts"], bundle: true, format: "esm", write: false });
-const { pages, cardPath, totalGames } = await import(
+const { pages, cardPath, totalGames, english } = await import(
   "data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].contents).toString("base64")
 );
 const icon = await readFile("public/icon.svg", "utf8");
@@ -33,7 +33,7 @@ try {
     </style><main><header>${icon} GoalGazer AI Arcade <small>GOALGAZER.XYZ</small></header>
     <aside>${icon.replaceAll("bg", "badge")}</aside><span class="glint">✦</span><span class="glint second">✦</span>
     <section><h1></h1><p></p></section>
-    <footer><i></i> 自选模型　 /　 AI 自动游玩　 /　 双人对战</footer></main>`);
+    <footer><i></i> Choose a model　 /　 Watch AI play　 /　 Battle a friend</footer></main>`);
   for (const info of pages) {
     await tab.evaluate(
       ({ info, totalGames }) => {
@@ -42,17 +42,17 @@ try {
           .querySelector("main")
           .style.setProperty("--accent", info.path.startsWith("/battle") ? "#ff9fc7" : "#68ddff");
         const [name, qualifier] = info.name.split(" · ");
-        h.textContent = info.path === "/" ? "让大模型自动玩游戏" : name;
+        h.textContent = info.path === "/" ? "Watch AI play games" : name;
         h.style.fontSize = "78px";
         while (h.offsetHeight > 200) h.style.fontSize = parseInt(h.style.fontSize) - 3 + "px";
         document.querySelector("p").textContent =
           info.path === "/"
-            ? totalGames + " 款网页游戏 · 单人挑战与好友对战"
+            ? totalGames + " games · Solo play and live duels"
             : info.game?.players === 2
               ? info.section + " · 1 V 1"
               : qualifier || info.section;
       },
-      { info, totalGames },
+      { info: JSON.parse(JSON.stringify(info, (_, value) => english(value))), totalGames },
     );
     await tab.screenshot({ type: "jpeg", quality: 90, path: "public" + cardPath(info) });
   }

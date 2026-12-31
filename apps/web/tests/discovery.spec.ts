@@ -1,3 +1,4 @@
+import { english } from "../lib/english";
 import { expect, test } from "@playwright/test";
 import { absolute, pages, cardPath, providers } from "../lib/discovery";
 import { answers, tips } from "../lib/answers";
@@ -64,8 +65,9 @@ test("sitemap contains exactly the crawlable pages, with readable HTML and uniqu
         expect(data.h1[0], p.path).toBeTruthy();
         expect(data.canonical.map((link) => new URL(link!).href)).toEqual([url]);
         expect(data.robots || "").not.toContain("noindex");
-        expect(data.title).toContain(p.title);
-        expect(data.desc).toBe(p.description);
+        expect(data.content, p.path).not.toMatch(/[\u3400-\u9fff]/);
+        expect(data.title).toContain(english(p.title));
+        expect(data.desc).toBe(english(p.description));
         expect(new URL(data.og!).href).toBe(url);
         expect(data.image).toBe(absolute(cardPath(p)));
         expect(data.twitter).toBe("summary_large_image");
@@ -74,15 +76,15 @@ test("sitemap contains exactly the crawlable pages, with readable HTML and uniqu
         if (p.path !== "/") expect(types).toContain("BreadcrumbList");
         if (p.game) {
           expect(data.graph).toContainEqual(
-            expect.objectContaining({ "@type": "VideoGame", name: p.name, url }),
+            expect.objectContaining({ "@type": "VideoGame", name: english(p.name), url }),
           );
-          expect(data.content).toContain(tips[p.path.split("/").pop()!]);
+          expect(data.content).toContain(english(tips[p.path.split("/").pop()!]));
         }
         if (p.path === "/guide") {
           expect(types).toContain("FAQPage");
           for (const [q, a] of answers) {
-            expect(data.content).toContain(q);
-            expect(data.content).toContain(a);
+            expect(data.content).toContain(english(q));
+            expect(data.content).toContain(english(a));
           }
         }
         titles.add(data.title);
@@ -106,7 +108,8 @@ test("robots, public AI reference files and indexing exclusions", async ({ reque
     expect(res.headers()["content-type"]).toContain("text/plain");
     const body = await res.text();
     for (const p of pages) expect(body).toContain(absolute(p.path));
-    if (path === "/llms-full.txt") for (const [q, a] of answers) expect(body).toContain(q + "\n\n" + a);
+    if (path === "/llms-full.txt")
+      for (const [q, a] of answers) expect(body).toContain(english(q) + "\n\n" + english(a));
   }
   expect((await request.get("/arcade/models.json")).headers()["x-robots-tag"]).toContain("noindex");
   for (const section of ["battle", "category", "play"])
@@ -123,7 +126,7 @@ test("mobile guide, provider table and playable duel entry", async ({ page }) =>
   }
   await expect(page.locator("h1")).toContainText("气垫球");
   await expect(page.locator('main input[type="password"]')).toHaveCount(2);
-  await expect(page.getByRole("status")).toHaveText("等待开局", {timeout: 18000});
+  await expect(page.getByRole("status")).toHaveText("等待开局", { timeout: 18000 });
   await page.getByRole("button", { name: "创建好友房" }).click();
   await expect(page.getByRole("button", { name: "返回同屏" })).toBeVisible();
 });

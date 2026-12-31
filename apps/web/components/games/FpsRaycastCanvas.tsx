@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from "../Language";
 
 import React, {
   forwardRef,
@@ -217,6 +218,9 @@ export const FpsRaycastCanvas = forwardRef<
   { gameId, isRunning, speedMultiplier, onTelemetry },
   ref
 ) {
+  const ui=useTranslation();
+  const translate=useRef(ui);
+  translate.current=ui;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const runningRef = useRef(isRunning);
   const speedRef = useRef(speedMultiplier);
@@ -949,7 +953,7 @@ ${wText}
           ctx.fillStyle = "#f8fafc";
           ctx.font = "bold 11px JetBrains Mono, monospace";
           ctx.textAlign = "center";
-          ctx.fillText(`#${e.id} ${e.name}`, screenX, top - 22);
+          ctx.fillText(translate.current(`#${e.id} ${e.name}`), screenX, top - 22);
         }
       }
 
@@ -1004,7 +1008,7 @@ ${wText}
         ctx.fillStyle = `rgba(250, 204, 21, ${p.headshotBanner})`;
         ctx.font = "bold 16px Outfit, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("HEADSHOT! 爆头命中", cx, cy - 32);
+        ctx.fillText(translate.current("HEADSHOT! 爆头命中"), cx, cy - 32);
       }
 
       // Red damage vignette
@@ -1066,13 +1070,13 @@ ${wText}
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 13px Inter, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(t.title, 24, 34);
+      ctx.fillText(translate.current(t.title), 24, 34);
       ctx.fillStyle = "#94a3b8";
       ctx.font = "11px JetBrains Mono, monospace";
       ctx.fillText(
-        `武器: ${weapon.name} | 弹药: ${
+        translate.current(`武器: ${weapon.name} | 弹药: ${
           p.reloadTimer > 0 ? "换弹中..." : `${p.ammo[p.weaponIndex]}/${weapon.magSize}`
-        }`,
+        }`),
         24,
         55
       );
@@ -1084,14 +1088,14 @@ ${wText}
         ctx.font = "bold 34px Outfit, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(
-          s.status === "victory" ? "AI 战术通关！" : "特勤阵亡 · MISSION FAILED",
+          translate.current(s.status === "victory" ? "AI 战术通关！" : "特勤阵亡 · MISSION FAILED"),
           CANVAS_W / 2,
           CANVAS_H / 2 - 14
         );
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "15px Inter, sans-serif";
         ctx.fillText(
-          `波次 ${s.wave}/${t.maxWaves} · 击杀 ${s.kills} · 爆头 ${s.headshots} · 得分 ${s.score}`,
+          translate.current(`波次 ${s.wave}/${t.maxWaves} · 击杀 ${s.kills} · 爆头 ${s.headshots} · 得分 ${s.score}`),
           CANVAS_W / 2,
           CANVAS_H / 2 + 24
         );
@@ -1141,7 +1145,7 @@ ${wText}
         className="block w-full h-auto select-none pointer-events-none"
       />
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-rose-400/30 bg-slate-950/80 px-2.5 py-1 text-[11px] font-medium text-rose-300 backdrop-blur">
-        3D FPS · 仅 AI 自动操控
+        {ui("3D FPS · 仅 AI 自动操控")}
       </div>
     </div>
   );

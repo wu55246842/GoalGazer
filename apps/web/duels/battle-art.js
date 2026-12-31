@@ -1,3 +1,4 @@
+import {display} from "../lib/frame-language";
 import { ctx as g } from "./runtime";
 export const stage = document.querySelector("#stage");
 export const ink = "#071322";
@@ -30,7 +31,7 @@ export function text(message, x, y, size, c, align = "center", italic = "") {
   g.textAlign = align;
   g.textBaseline = "middle";
   g.fillStyle = c;
-  g.fillText(message, x, y);
+  g.fillText(display(message), x, y, Math.max(95, g.measureText(message).width*1.4));
 }
 export function meter(x, y, w, h, f, c, reverse = false) {
   rect(x - 2, y - 2, w + 4, h + 4, ink);

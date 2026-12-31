@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/Language";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   DEFAULT_CONFIG,
@@ -82,6 +83,7 @@ function AISettingsModal({
   updateConfig: (patch: Partial<AIConfig>) => void;
   onClose: () => void;
 }) {
+  const t = useTranslation();
   const [config, setConfig] = useState(saved);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -130,7 +132,7 @@ function AISettingsModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="AI 模型设置"
+        aria-label={t("AI 模型设置")}
         className="relative max-h-[94dvh] flex flex-col w-full max-w-xl rounded-2xl border border-slate-700/80 bg-[#0d1426] shadow-2xl overflow-hidden"
       >
         {/* Header */}
@@ -140,14 +142,14 @@ function AISettingsModal({
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">AI 模型设置</h2>
-              <p className="text-xs text-slate-400">单人配置保存在此浏览器。切换平台需重新填写密钥。</p>
+              <h2 className="text-lg font-bold text-white">{t("AI 模型设置")}</h2>
+              <p className="text-xs text-slate-400">{t("单人配置保存在此浏览器。切换平台需重新填写密钥。")}</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition"
-            aria-label="关闭"
+            aria-label={t("关闭")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -156,20 +158,20 @@ function AISettingsModal({
         {/* Body */}
         <div className="min-h-0 overflow-y-auto px-4 py-5 sm:px-6 space-y-5">
           <ModelFields account={config} onChange={updateConfig} proxy={config.useServerProxy} />
-          {invalid && config.apiKey.trim() && <p className="text-xs text-amber-300">{invalid}</p>}
+          {invalid && config.apiKey.trim() && <p className="text-xs text-amber-300">{t(invalid)}</p>}
           <p className="text-xs leading-5 text-slate-400">
-            模型目录来自 Models.dev，实际权限以平台为准。测试连接会发送一次简短请求，可能计费。
+            {t("模型目录来自 Models.dev，实际权限以平台为准。测试连接会发送一次简短请求，可能计费。")}
           </p>
           <details>
-            <summary className="cursor-pointer text-sm font-medium text-sky-300">游戏策略、视觉与代理</summary>
+            <summary className="cursor-pointer text-sm font-medium text-sky-300">{t("游戏策略、视觉与代理")}</summary>
             <div className="mt-3 space-y-3">
               {/* Decision Interval & Strategy */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3.5">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-xs font-medium text-slate-300">AI 决策频率</span>
+                    <span className="text-xs font-medium text-slate-300">{t("AI 决策频率")}</span>
                     <span className="font-mono text-xs text-sky-400">
-                      {(config.decisionIntervalMs / 1000).toFixed(1)} 秒 / 次
+                      {(config.decisionIntervalMs / 1000).toFixed(1)} {t("秒 / 次")}
                     </span>
                   </div>
                   <input
@@ -182,12 +184,12 @@ function AISettingsModal({
                     className="w-full accent-sky-400"
                   />
                   <p className="mt-1 text-[11px] text-slate-500">
-                    仅用于定时决策。荒原哨站和逐回合游戏会按游戏进度调用模型。
+                    {t("仅用于定时决策。荒原哨站和逐回合游戏会按游戏进度调用模型。")}
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-3.5">
-                  <span className="block text-xs font-medium text-slate-300 mb-2">AI 战术人格</span>
+                  <span className="block text-xs font-medium text-slate-300 mb-2">{t("AI 战术人格")}</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     {(Object.keys(STRATEGY_LABELS) as StrategyPreset[]).map((key) => (
                       <button
@@ -200,7 +202,7 @@ function AISettingsModal({
                             : "bg-slate-800/80 border border-transparent text-slate-400 hover:text-white"
                         }`}
                       >
-                        {STRATEGY_LABELS[key].name}
+                        {t(STRATEGY_LABELS[key].name)}
                       </button>
                     ))}
                   </div>
@@ -219,10 +221,10 @@ function AISettingsModal({
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
                       <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                      启用多模态视觉截图
+                      {t("启用多模态视觉截图")}
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      同时把游戏画布截图发给支持视觉的 LLM（消耗稍多 Token）
+                      {t("同时把游戏画布截图发给支持视觉的 LLM（消耗稍多 Token）")}
                     </p>
                   </div>
                 </label>
@@ -238,12 +240,12 @@ function AISettingsModal({
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-medium text-slate-200">
                       <Server className="h-3.5 w-3.5 text-emerald-400" />
-                      通过本站代理转发请求
+                      {t("通过本站代理转发请求")}
                     </div>
                     <p className="text-[11px] text-slate-500 mt-0.5">
-                      {config.provider === "custom"
+                      {t(config.provider === "custom"
                         ? "自定义地址仅支持浏览器直连"
-                        : "启用后密钥会经由本站转发给所选平台。"}
+                        : "启用后密钥会经由本站转发给所选平台。")}
                     </p>
                   </div>
                 </label>
@@ -251,7 +253,7 @@ function AISettingsModal({
             </div>
           </details>
           {config.provider === "openrouter" && !config.useServerProxy && (
-            <p className="text-xs text-slate-400">OpenRouter 直连失败时会经本站代理转发密钥和请求。</p>
+            <p className="text-xs text-slate-400">{t("OpenRouter 直连失败时会经本站代理转发密钥和请求。")}</p>
           )}
         </div>
         <div className="shrink-0">
@@ -269,7 +271,7 @@ function AISettingsModal({
               ) : (
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               )}
-              <span className="max-h-24 overflow-y-auto break-all">{testResult.message}</span>
+              <span className="max-h-24 overflow-y-auto break-all">{t(testResult.message)}</span>
             </div>
           )}
         </div>
@@ -287,7 +289,7 @@ function AISettingsModal({
             ) : (
               <Cpu className="h-3.5 w-3.5 text-sky-400" />
             )}
-            测试连接
+            {t("测试连接")}
           </button>
 
           <button
@@ -295,7 +297,7 @@ function AISettingsModal({
             onClick={save}
             className="rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-5 py-2 text-xs font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110 transition"
           >
-            保存并返回
+            {t("保存并返回")}
           </button>
         </div>
       </div>

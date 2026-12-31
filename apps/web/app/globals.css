@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :where(h1,h2,h3,p,button,span,code,td,th,main) { overflow-wrap: anywhere; }
+  html[lang="ko"] { word-break: keep-all; }
+  select { min-width: 0; max-width: 100%; }
+}
+
 :root {
   color-scheme: dark;
 }

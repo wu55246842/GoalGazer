@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/components/Language";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { GameDefinition, getCategoryBySlug } from "@/lib/catalog";
@@ -57,6 +58,7 @@ interface DecisionLogEntry {
 }
 
 export function PlayArenaClient({ game }: { game: GameDefinition }) {
+  const t = useTranslation();
   const category = getCategoryBySlug(game.category);
   const { config, updateConfig, activeModel, hasApiKey, setIsSettingsOpen } =
     useAI();
@@ -306,26 +308,26 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 font-medium text-slate-300 hover:border-sky-400/50 hover:text-white transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回{category?.name ?? "列表"}
+            {t("返回")} {t(category?.name ?? "列表")}
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
           <h1 className="font-display text-base font-bold text-white">
-            {game.cnName}
+            {t(game.cnName)}
           </h1>
           <span className="rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-purple-200 inline-flex items-center gap-1">
             <Bot className="h-3 w-3" />
-            仅 AI 自动游玩
+            {t("仅 AI 自动游玩")}
           </span>
         </div>
 
         {/* Speed & Model Quick Controls */}
         <div className="flex flex-wrap items-center gap-2">
           {embedded ? (
-            <span className="text-xs font-medium text-emerald-300">{turnBased ? "本站原创 · 逐回合决策" : "原版游戏 · 按需决策"}</span>
+            <span className="text-xs font-medium text-emerald-300">{t(turnBased ? "本站原创 · 逐回合决策" : "原版游戏 · 按需决策")}</span>
           ) : (
             <div className="inline-flex items-center rounded-xl border border-slate-800 bg-slate-900/80 p-1">
               <span className="px-2 text-[11px] text-slate-400 inline-flex items-center gap-1">
-                <FastForward className="h-3 w-3" /> 倍速
+                <FastForward className="h-3 w-3" /> {t("倍速")}
               </span>
               {([1, 2, 4] as const).map((sp) => (
                 <button
@@ -351,7 +353,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           >
             <Settings2 className="h-3.5 w-3.5 text-sky-400" />
             <span className="font-mono max-w-[160px] truncate">
-              {presets[config.provider].name} · {activeModel}
+              {t(presets[config.provider].name)} · {activeModel}
             </span>
           </button>
         </div>
@@ -366,7 +368,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-[#0d1426] p-3 text-center">
               {[[telemetry.resourceLabel, telemetry.resourceValue], [telemetry.secondaryLabel, telemetry.secondaryValue],
                 ["已执行", telemetry.wave]].map(([label,value]) => (
-                <div key={label} className="text-xs text-slate-400">{label}
+                <div key={label} className="text-xs text-slate-400">{t(label)}
                   <div className="mt-1 text-sm font-semibold text-sky-200">{value}</div>
                 </div>
               ))}
@@ -376,7 +378,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Flame className="h-3.5 w-3.5 text-amber-400" />
-                当前波次
+                {t("当前波次")}
               </div>
               <div className="mt-1 font-mono text-lg font-bold text-white">
                 {telemetry.wave}
@@ -389,7 +391,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Heart className="h-3.5 w-3.5 text-rose-400" />
-                生命 / 护盾
+                {t("生命 / 护盾")}
               </div>
               <div className="mt-1 font-mono text-lg font-bold text-white">
                 {telemetry.hp}
@@ -402,7 +404,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Coins className="h-3.5 w-3.5 text-yellow-400" />
-                {telemetry.resourceLabel}
+                {t(telemetry.resourceLabel)}
               </div>
               <div className="mt-1 font-mono text-lg font-bold text-yellow-300">
                 {telemetry.resourceValue}
@@ -412,12 +414,12 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Trophy className="h-3.5 w-3.5 text-sky-400" />
-                {telemetry.score === null ? "累计击杀" : "得分 / 击杀"}
+                {t(telemetry.score === null ? "累计击杀" : "得分 / 击杀")}
               </div>
               <div className="mt-1 font-mono text-lg font-bold text-sky-300">
                 {telemetry.score ?? telemetry.kills}
                 {telemetry.score !== null && <span className="ml-1.5 text-xs text-slate-400">
-                  ({telemetry.kills}杀)
+                  ({telemetry.kills}{t("杀)")}
                 </span>}
               </div>
             </div>
@@ -425,7 +427,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-800 bg-[#0d1426] p-3">
               <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                 <Activity className="h-3.5 w-3.5 text-emerald-400" />
-                {telemetry.secondaryLabel ?? "AI 状态"}
+                {t(telemetry.secondaryLabel ?? "AI 状态")}
               </div>
               <div className="mt-1 font-mono text-lg font-bold text-emerald-300">
                 {telemetry.secondaryValue ?? (isRunning ? "ON" : "IDLE")}
@@ -438,7 +440,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               key={game.id}
               ref={engineRef}
               id={game.id}
-              title={game.cnName}
+              title={t(game.cnName)}
               turnBased={turnBased}
               frameHeight={game.frameHeight}
               vision={config.visionEnabled}
@@ -502,10 +504,10 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               </span>
               <div>
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                  当前 AI 实时战术指令
+                  {t("当前 AI 实时战术指令")}
                 </div>
                 <div className="text-xs sm:text-sm font-medium text-sky-100">
-                  {telemetry.activeDirective}
+                  {t(telemetry.activeDirective)}
                 </div>
               </div>
             </div>
@@ -513,7 +515,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             <div className="flex max-w-full flex-wrap items-center gap-2">
               {game.engine === "original" && (
                 <a href={`/arcade/${game.id}.LICENSE.txt`} target="_blank" rel="noreferrer"
-                  className="text-xs text-slate-400 hover:text-white">许可声明</a>
+                  className="text-xs text-slate-400 hover:text-white">{t("许可声明")}</a>
               )}
               <a
                 href={game.sourceUrl}
@@ -521,7 +523,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                 rel="noopener noreferrer"
                 className="inline-flex max-w-full break-all items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/70 px-3 py-1.5 font-mono text-[11px] text-slate-300 hover:border-sky-400/50 hover:text-sky-300 transition"
               >
-                <span>{turnBased ? "源码" : embedded ? "原版" : "开源灵感"} · {game.sourceRepo}</span>
+                <span>{t(turnBased ? "源码" : embedded ? "原版" : "开源灵感")} · {game.sourceRepo}</span>
                 <ExternalLink className="h-3 w-3" />
               </a>
             </div>
@@ -536,7 +538,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-sky-400" />
                 <h2 className="font-display text-base font-bold text-white">
-                  AI 托管控制台
+                  {t("AI 托管控制台")}
                 </h2>
               </div>
               <span
@@ -548,16 +550,16 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
-                {isThinking ? "正在决策" : isRunning ? "托管中" :
+                {t(isThinking ? "正在决策" : isRunning ? "托管中" :
                   telemetry.status === "idle" ? "待启动" :
-                  telemetry.status === "gameover" || telemetry.status === "victory" ? "已结束" : "已暂停"}
+                  telemetry.status === "gameover" || telemetry.status === "victory" ? "已结束" : "已暂停")}
               </span>
             </div>
 
             {!hasApiKey && (
               <button type="button" onClick={()=>setIsSettingsOpen(true)}
                 className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs font-semibold text-amber-200">
-                <KeyRound size={15}/> 选择平台和模型，填写 API Key
+                <KeyRound size={15}/> {t("选择平台和模型，填写 API Key")}
               </button>
             )}
 
@@ -571,8 +573,8 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-sky-500/25 hover:brightness-110 transition"
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {!ready ? "等待游戏就绪" : embedded && telemetry.status === "running"
-                    ? "继续 AI 托管" : "启动 AI 自动游玩"}
+                  {t(!ready ? "等待游戏就绪" : embedded && telemetry.status === "running"
+                    ? "继续 AI 托管" : "启动 AI 自动游玩")}
                 </button>
               ) : (
                 <button
@@ -581,7 +583,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                   className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500/20 border border-amber-400/40 px-4 py-2.5 text-sm font-bold text-amber-200 hover:bg-amber-500/30 transition"
                 >
                   <Pause className="h-4 w-4" />
-                  暂停 AI 托管
+                  {t("暂停 AI 托管")}
                 </button>
               )}
 
@@ -589,7 +591,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                 type="button"
                 onClick={handleReset}
                 disabled={!ready}
-                title="重置对局"
+                title={t("重置对局")}
                 className="inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-slate-200 hover:bg-slate-700 transition"
               >
                 <RotateCcw className="h-4 w-4" />
@@ -597,23 +599,23 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             </div>
 
             <label className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-300">
-              <input className="mt-1 accent-sky-400" type="checkbox" aria-label="连续托管" disabled={isRunning} checked={fast} onChange={e=>setFast(e.target.checked)} />
-              <span>连续托管 · {fast?"模型超时（8 秒）或出错时由本地策略接手。连续失败会减少调用，暂停后可重新配置。DeepSeek 预设关闭深度思考。":"仅用模型，调用失败时暂停。"}</span>
+              <input className="mt-1 accent-sky-400" type="checkbox" aria-label={t("连续托管")} disabled={isRunning} checked={fast} onChange={e=>setFast(e.target.checked)} />
+              <span>{t("连续托管 ·")} {t(fast?"模型超时（8 秒）或出错时由本地策略接手。连续失败会减少调用，暂停后可重新配置。DeepSeek 预设关闭深度思考。":"仅用模型，调用失败时暂停。")}</span>
             </label>
             {/* Quick Inline Model & Strategy Selectors */}
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-[10px] text-slate-400 mb-1">
-                  {presets[config.provider].name} 模型
+                  {t(presets[config.provider].name)} {t("模型")}
                 </label>
                 <button type="button" onClick={()=>setIsSettingsOpen(true)}
                   className="w-full truncate rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-left text-xs text-sky-300 hover:bg-slate-800"
-                  title="切换平台和模型">{activeModel||"选择模型"} ▾</button>
+                  title={t("切换平台和模型")}>{activeModel || t("选择模型")} ▾</button>
               </div>
 
               <div>
                 <label className="block text-[10px] text-slate-400 mb-1">
-                  AI 战术风格
+                  {t("AI 战术风格")}
                 </label>
                 <select
                   value={config.strategy}
@@ -627,7 +629,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                   {(Object.keys(STRATEGY_LABELS) as StrategyPreset[]).map(
                     (k) => (
                       <option key={k} value={k}>
-                        {STRATEGY_LABELS[k].name}
+                        {t(STRATEGY_LABELS[k].name)}
                       </option>
                     )
                   )}
@@ -638,19 +640,19 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             {/* Quick Stats */}
             <div className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-slate-950/60 p-2.5 text-center border border-slate-800/80">
               <div>
-                <div className="text-[10px] text-slate-500">决策次数</div>
+                <div className="text-[10px] text-slate-500">{t("决策次数")}</div>
                 <div className="font-mono text-xs font-bold text-white">
                   {decisionCount}
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500">平均延迟</div>
+                <div className="text-[10px] text-slate-500">{t("平均延迟")}</div>
                 <div className="font-mono text-xs font-bold text-sky-300">
                   {avgLatency}ms
                 </div>
               </div>
               <div>
-                <div className="text-[10px] text-slate-500">累计 Token</div>
+                <div className="text-[10px] text-slate-500">{t("累计 Token")}</div>
                 <div className="font-mono text-xs font-bold text-purple-300">
                   {totalTokens}
                 </div>
@@ -662,7 +664,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           {errorMsg && (
             <div className="mx-4 mt-3 flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
               <AlertTriangle className="h-4 w-4 shrink-0 text-rose-400 mt-0.5" />
-              <span className="leading-relaxed">{errorMsg}</span>
+              <span className="leading-relaxed">{t(errorMsg)}</span>
             </div>
           )}
 
@@ -670,7 +672,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           <div className="flex items-center justify-between px-5 pt-3 pb-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300">
               <Terminal className="h-3.5 w-3.5 text-sky-400" />
-              AI 决策记录
+              {t("AI 决策记录")}
             </span>
             {!embedded && <button
               type="button"
@@ -679,7 +681,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800/80 px-2 py-1 text-[10px] font-semibold text-slate-300 hover:text-white disabled:opacity-40 transition"
             >
               <Zap className="h-3 w-3 text-amber-400" />
-              单步思考
+              {t("单步思考")}
             </button>}
           </div>
 
@@ -688,12 +690,12 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               <div className="flex h-full flex-col items-center justify-center text-center px-4 text-slate-500">
                 <ShieldAlert className="h-8 w-8 mb-2 opacity-40" />
                 <p className="text-xs font-medium text-slate-400">
-                  暂无 AI 决策记录
+                  {t("暂无 AI 决策记录")}
                 </p>
                 <p className="text-[11px] mt-1 leading-relaxed">
-                  {embedded
+                  {t(embedded
                     ? game.decisionHint
-                    : `启动后，系统每次决策结束后等待 ${(config.decisionIntervalMs / 1000).toFixed(1)} 秒，再请求下一次决策。`}
+                    : `启动后，系统每次决策结束后等待 ${(config.decisionIntervalMs / 1000).toFixed(1)} 秒，再请求下一次决策。`)}
                 </p>
               </div>
             ) : (
@@ -704,7 +706,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">
-                      {entry.actionName}
+                      {t(entry.actionName)}
                     </span>
                     <div className="flex items-center gap-2 font-mono text-[10px] text-slate-500">
                       <span className="inline-flex items-center gap-0.5">
@@ -726,12 +728,12 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
                     }`}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                    <span>{entry.resultText}</span>
+                    <span>{t(entry.resultText)}</span>
                   </div>
 
                   <details className="pt-1">
                     <summary className="cursor-pointer text-[10px] text-slate-500 hover:text-slate-300 select-none">
-                      {entry.model==="本地策略"?"查看本地 JSON 指令":"查看 LLM 原始 JSON 指令"}
+                      {t(entry.model==="本地策略"?"查看本地 JSON 指令":"查看 LLM 原始 JSON 指令")}
                     </summary>
                     <pre className="mt-1.5 overflow-x-auto rounded-lg bg-slate-950 p-2 font-mono text-[10px] text-slate-400">
                       {entry.rawJson}

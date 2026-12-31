@@ -1,5 +1,6 @@
 "use client";
 
+import { useFrameLanguage, useTranslation } from "@/components/Language";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { PROTOCOL, type Command, type GameEvent } from "@/bridge/protocol";
 import type { ActionExecutionResult, GameEngineHandle, GameTelemetry } from "./types";
@@ -25,6 +26,8 @@ interface Receipt {
 }
 
 export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(props, ref) {
+  const t = useTranslation();
+  const sendLanguage = useFrameLanguage();
   const [revision, setRevision] = useState(0);
   const startAfterReload = useRef(false);
   const [markup, setMarkup] = useState("");
@@ -122,6 +125,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
   useEffect(() => { send({ type: "vision", enabled: props.vision }); }, [props.vision]);
 
   function connect(frame: HTMLIFrameElement) {
+    sendLanguage(frame);
     const channel = new MessageChannel();
     port.current?.close();
     port.current = channel.port1;
@@ -170,7 +174,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
         <iframe key={revision} style={{ height: props.frameHeight }} title={props.title} sandbox="allow-scripts" srcDoc={markup}
           className={`block w-full ${props.turnBased ? "h-[calc(65cqw+188px)]" : "h-[min(966px,calc(150vw+72px))]"}`}
           onLoad={e => connect(e.currentTarget)} />
-      ) : <div className="grid h-96 place-items-center text-slate-300">正在载入游戏…</div>}
+      ) : <div className="grid h-96 place-items-center text-slate-300">{t("正在载入游戏…")}</div>}
     </div>
   );
 });
