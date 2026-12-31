@@ -1,6 +1,4 @@
-import { english } from "./english";
-export { english };
-import type { Metadata } from "next";
+import type { Locale } from "./translate";
 import { CATEGORIES, GAMES, getGamesByCategory, type GameDefinition, type GameCategory } from "./catalog";
 import { games, duelIds, type GameID } from "./duel-catalog";
 import platforms from "./providers.json";
@@ -84,27 +82,8 @@ export const versusPages = duelIds.map(
 );
 export const pages = [home, guide, models, battle, ...categoryPages, ...soloPages, ...versusPages];
 export const pageAt = (path: string) => pages.find((p) => p.path === path)!;
-export const cardPath = (page: PageInfo) =>
-  "/social/" + (page.path.slice(1).replaceAll("/", "-") || "home") + ".jpg";
-
-export function pageMetadata(page: PageInfo): Metadata {
-  const url = absolute(page.path);
-  const description = english(page.description);
-  const image = { url: absolute(cardPath(page)), width: 1200, height: 630, alt: english(page.title) };
-  const title = english(page.title) + (page === home ? "" : " · GoalGazer");
-  return {
-    title,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "website",
-      url,
-      title,
-      description,
-      siteName: brand,
-      locale: "en_US",
-      images: [image],
-    },
-    twitter: { card: "summary_large_image", title, description, images: [image] },
-  };
-}
+export const cardPath = (page: PageInfo, locale: Locale = "en") =>
+  "/social/" +
+  (locale === "en" ? "" : locale + "/") +
+  (page.path.slice(1).replaceAll("/", "-") || "home") +
+  ".jpg";

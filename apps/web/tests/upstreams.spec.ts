@@ -45,7 +45,7 @@ test("开源分区、许可、原版控件及移动端布局", async ({ page }, 
     const [slug, selector, count] = checks[id as keyof typeof checks];
     await page.goto("/category/" + slug);
     await page
-      .locator('a[href="/play/' + id + '"]')
+      .locator('a[href="/zh/play/' + id + '"]')
       .last()
       .click();
     await expect(start(page)).toBeEnabled({ timeout: 10000 });

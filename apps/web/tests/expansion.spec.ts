@@ -30,7 +30,7 @@ test("首页可直接进入五款开源游戏，桌面和窄屏尺寸无横向�
   const links = page.getByRole("region", { name: "最近上架" }).getByRole("link");
   await expect(links).toHaveCount(5);
   expect(await links.evaluateAll((elements) => elements.map((e) => e.getAttribute("href")))).toEqual(
-    ["emoji-minesweeper","sudokuflow","classic-snake","brick-breaker","four-in-row"].map((id) => "/play/" + id),
+    ["emoji-minesweeper","sudokuflow","classic-snake","brick-breaker","four-in-row"].map((id) => "/zh/play/" + id),
   );
   for (const width of [1440, 1280, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 930 });
@@ -53,15 +53,15 @@ test("首页可直接进入五款开源游戏，桌面和窄屏尺寸无横向�
 test("手机分类菜单、游戏预览和画布完整显示", async ({ page }, info) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  await expect(page.locator("main a[href^='/category/']")).toHaveCount(8);
+  await expect(page.locator("main a[href^='/zh/category/']")).toHaveCount(8);
   for (const [category, ids] of Object.entries(catalog)) {
     await page.locator("summary").click();
     const menu = page.locator("details nav");
     await expect(menu.locator("a")).toHaveCount(8);
-    await menu.locator('a[href="/category/' + category + '"]').click();
+    await menu.locator('a[href="/zh/category/' + category + '"]').click();
     await expect(page.locator("details")).not.toHaveAttribute("open", "");
     for (const id of ids) {
-      await expect(page).toHaveURL("/category/" + category);
+      await expect(page).toHaveURL("/zh/category/" + category);
       const img = page.locator('a[aria-label^="预览并进入"] img[src="/previews/' + id + '.webp"]');
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1260);
@@ -75,7 +75,7 @@ test("手机分类菜单、游戏预览和画布完整显示", async ({ page }, 
       expect(
         await child.evaluate(() => document.documentElement.scrollHeight - innerHeight),
       ).toBeLessThanOrEqual(1);
-      await page.locator('main a[href="/category/' + category + '"]').click();
+      await page.locator('main a[href="/zh/category/' + category + '"]').click();
     }
   }
 });

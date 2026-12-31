@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrameLanguage, useTranslation } from "@/components/Language";
+import { SiteLink, useFrameLanguage, useTranslation } from "@/components/Language";
 import { useEffect, useRef, useState } from "react";
 import {
   Flag,
@@ -79,9 +79,9 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
       {gameId ? (
         <p className="mb-5 text-sm text-slate-300">
           {t(games[gameId].goal)}{" "}
-          <a className="ml-2 text-sky-300" href="/battle">
+          <SiteLink className="ml-2 text-sky-300" href="/battle">
             {t("查看全部对战游戏")}
-          </a>
+          </SiteLink>
         </p>
       ) : (
         <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">

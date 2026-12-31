@@ -18,14 +18,21 @@ const [proof, sitemap, local] = await Promise.all([
 if (proof.trim() !== key) throw new Error("IndexNow proof is not live yet");
 const locations = (xml) => Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]).sort();
 const urlList = locations(sitemap);
-if (!urlList.length || JSON.stringify(urlList) !== JSON.stringify(locations(local)))
+if (
+  !urlList.length ||
+  new Set(urlList).size !== urlList.length ||
+  JSON.stringify(urlList) !== JSON.stringify(locations(local))
+)
   throw new Error("Build and production sitemaps do not match");
 for (const url of urlList) {
   const u = new URL(url);
   if (
     u.origin !== origin ||
     url !== origin + u.pathname ||
-    !/^\/(?:guide|models|battle|(?:play|battle|category)\/[a-z0-9-]+)?$/.test(u.pathname)
+    (!/^\/(?:zh|ja|ko|de|fr)?$/.test(u.pathname) &&
+      !/^\/(?:(?:zh|ja|ko|de|fr)\/)?(?:guide|models|battle|(?:play|battle|category)\/[a-z0-9-]+)$/.test(
+        u.pathname,
+      ))
   )
     throw new Error("Unexpected URL in sitemap");
 }

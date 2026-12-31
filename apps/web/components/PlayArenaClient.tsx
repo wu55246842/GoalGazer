@@ -2,7 +2,7 @@
 
 import { useTranslation } from "@/components/Language";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/Language";
 import { GameDefinition, getCategoryBySlug } from "@/lib/catalog";
 import {
   DecisionError,
@@ -308,7 +308,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-1.5 font-medium text-slate-300 hover:border-sky-400/50 hover:text-white transition"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            {t("返回")} {t(category?.name ?? "列表")}
+            {t("返回"+(category?.name ?? "列表"))}
           </Link>
           <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
           <h1 className="font-display text-base font-bold text-white">

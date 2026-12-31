@@ -1,6 +1,6 @@
 "use client";
 import { useTranslation } from "@/components/Language";
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/Language";
 import { guide, models, pages, type PageInfo } from "@/lib/discovery";
 import { tips, type Answers } from "@/lib/answers";
 

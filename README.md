@@ -4,7 +4,7 @@
 
 ## 界面语言
 
-首次访问默认使用英语。顶部语言菜单可切换 English、简体中文、日本語、한국어、Deutsch 和 Français。选择会保存在当前浏览器的 `goalgazer.language`，不影响模型配置或正在运行的对局。网页地址保持不变，静态页面、搜索摘要和分享卡片默认使用英语。第三方游戏内置素材和模型原文保留原语言。
+首次访问默认使用英语。顶部语言菜单可切换 English、简体中文、日本語、한국어、Deutsch 和 Français。选择会保存在当前浏览器的 `goalgazer.language`，不影响模型配置或正在运行的对局。英语沿用原有地址，简体中文、日语、韩语、德语和法语分别使用 `/zh`、`/ja`、`/ko`、`/de`、`/fr` 目录。带语言前缀的链接优先使用网址指定的语言。第三方游戏内置素材和模型原文保留原语言。
 
 界面使用中文原文作为键。新增界面文字时请同步更新 [五份翻译](apps/web/lib/locales)，并在 [语言测试](apps/web/tests/languages.spec.ts) 中检查切换和刷新行为。游戏状态和模型指令沿用原始数据，仅在显示时翻译。
 
@@ -136,7 +136,8 @@ npm run dev
 
 正式域名为 https://goalgazer.xyz 。`apps/web/lib/discovery.ts` 从游戏目录和对战目录生成公开页面清单，供规范网址、分享卡片、JSON-LD、[站点地图](https://goalgazer.xyz/sitemap.xml) 和 [AI 文本目录](https://goalgazer.xyz/llms.txt) 共用。[新手指南](https://goalgazer.xyz/guide)、[模型目录](https://goalgazer.xyz/models) 和游戏页可在关闭 JavaScript 时阅读，问答与玩法提示也同步到 [全文](https://goalgazer.xyz/llms-full.txt)。搜索摘要与 AI 引用取决于各平台。
 
-- 新增游戏时在 `apps/web/lib/answers.ts` 添加对应 ID 的观战提示。在装有简体中文字体和 Playwright 浏览器的机器上进入 `apps/web`，运行 `npm run social` 重新生成分享图与图标并提交。执行 `npm run build` 和 `npm test -- discovery.spec.ts` 检查链接、网页源代码、抓取文件与移动端布局。
+- 每个页面的六个版本分别静态生成 HTML、本语言的 canonical、双向 hreflang、结构化数据和分享图。站点地图同时列出语言对应关系，x-default 指向英文。所有语言都有对应的 `llms.txt` 和 `llms-full.txt`，例如 [中文目录](https://goalgazer.xyz/zh/llms.txt) 和 [日语全文](https://goalgazer.xyz/ja/llms-full.txt)。这些文本供工具读取，搜索收录以 HTML 页面为准。
+- 新增游戏时在 `apps/web/lib/answers.ts` 添加对应 ID 的观战提示，并同步各语言的标题、描述、规则与提示。在装有中日韩字体和 Playwright 浏览器的机器上进入 `apps/web`，运行 `npm run social` 重新生成分享图与图标并提交。执行 `npm run build` 和 `npm test -- discovery.spec.ts languages.spec.ts` 检查链接、网页源代码、抓取文件与移动端布局。
 - Google Search Console 和 Bing Webmaster Tools 的 HTML 标签验证可分别在 Vercel 生产环境添加 `GOOGLE_SITE_VERIFICATION` 和 `BING_SITE_VERIFICATION`，值仅填验证标签的公开 content 字段。重新部署并在对应平台验证后提交 `https://goalgazer.xyz/sitemap.xml`。Cloudflare 可能在源站规则前添加爬虫策略，以正式域名的 [robots.txt](https://goalgazer.xyz/robots.txt) 为准。
 - 首次上线或大批量修改公开内容后，可以在本地构建对应版本并在正式部署完成后运行一次 `npm run indexnow`。脚本核对正式站点与本地站点地图，仅通知 IndexNow 其中的公开页面。根目录下以 32 位十六进制命名的文本文件为公开的域名验证文件。预览部署与构建不触发提交。日常小改动只需通知变化的 URL，避免反复提交全站。
 

@@ -283,7 +283,7 @@ export class Match {
       peer.on("open", (id) => {
         if (this.mode === "host") {
           this.deadline(600000, "邀请已过期，请创建新房间");
-          this.update({ invite: location.origin + "/battle#" + this.game + "/" + id });
+          this.update({ invite: location.origin + location.pathname.split("/battle")[0] + "/battle#" + this.game + "/" + id });
         } else bind(peer.connect(room, { reliable: true, serialization: "json", label: this.protocol }));
       });
       this.abort.signal.addEventListener("abort", () => peer.destroy(), { once: true });

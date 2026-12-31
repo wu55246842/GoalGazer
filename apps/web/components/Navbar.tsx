@@ -2,7 +2,8 @@
 
 import { LanguagePicker, useTranslation } from "@/components/Language";
 import React from "react";
-import Link from "next/link";
+import { SiteLink as Link } from "@/components/Language";
+import {basePath} from "@/lib/locale-path";
 import { usePathname } from "next/navigation";
 import { useAI } from "@/components/AIProvider";
 import { Bot, KeyRound, LayoutGrid, Settings2 } from "lucide-react";
@@ -11,7 +12,7 @@ import { categoryIcons } from "./category-icons";
 
 export function Navbar() {
   const t = useTranslation();
-  const pathname = usePathname();
+  const pathname = basePath(usePathname());
   const { hasApiKey, activeModel, setIsSettingsOpen } = useAI();
 
   const menu = React.useRef<HTMLDetailsElement>(null);

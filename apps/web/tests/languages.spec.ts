@@ -1,3 +1,4 @@
+import { localized } from "../lib/locale-path";
 import { test, expect, type Page } from "@playwright/test";
 import { languages, languageTag, type Locale } from "../lib/translate";
 import { home } from "../lib/discovery";
@@ -39,15 +40,20 @@ for (const locale of Object.keys(languages) as Locale[]) {
     await expect(dialog).toContainText(t("AI 模型设置"));
     await expect(dialog.getByRole("button", { name: t("测试连接") })).toBeVisible();
     await dialog.getByRole("button", { name: t("关闭"), exact: true }).click();
-    await page.locator('a[href="/battle/apex"]').first().click();
+    await expect(page).toHaveURL(localized("/", locale));
+    await page
+      .locator('a[href="' + localized("/battle/apex", locale) + '"]')
+      .first()
+      .click();
     await expect(page.locator("h1")).toContainText(t("云端竞速"));
     await expect(page.getByRole("status")).toHaveText(t("等待开局"), { timeout: 15000 });
     await expect(page.locator("fieldset")).toHaveCount(2);
+    await expect(page).toHaveURL(localized("/battle/apex", locale));
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", languageTag(locale));
     await expect(page.locator("#site-language")).toHaveValue(locale);
     for (const path of ["/guide", "/models", "/category/logic", "/play/star-route"]) {
-      await page.goto(path);
+      await page.goto(localized(path, locale));
       await expect(page.locator("html")).toHaveAttribute("lang", languageTag(locale));
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(375);
     }
@@ -86,8 +92,52 @@ test("Changing languages during a live duel keeps the same game and model reques
   await selectLanguage(page, "zh");
   await expect(page.getByRole("status")).toHaveText("实时竞赛中");
   await expect(page.locator("time")).not.toHaveText("00:00");
+  await expect(page).toHaveURL("/zh/battle/apex");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://goalgazer.xyz/zh/battle/apex",
+  );
   expect(frame.isDetached()).toBe(false);
   await expect(frame.locator("html")).toHaveAttribute("lang", "zh-CN");
   await page.getByText("结束对局", { exact: true }).click();
   expect(calls).toBe(2);
+});
+
+test("Explicit language links work with JavaScript disabled and a different saved preference", async ({
+  browser,
+  baseURL,
+}) => {
+  const ctx = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+    storageState: {
+      cookies: [],
+      origins: [{ origin: baseURL!, localStorage: [{ name: "goalgazer.language", value: "de" }] }],
+    },
+  });
+  try {
+    const page = await ctx.newPage();
+    await page.goto("/fr/guide");
+    await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await expect(page.locator("main h1")).toHaveText(fr["新手指南"]);
+    await page.locator('a[hreflang="ja"]').click();
+    await expect(page).toHaveURL("/ja/guide");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+    await page.locator('main a[href="/ja/models"]').first().click();
+    await expect(page.locator("main h1")).toHaveText(ja["模型平台与接口"]);
+  } finally {
+    await ctx.close();
+  }
+});
+test("Changing the edition keeps the FAQ anchor and a shared URL overrides saved settings", async ({
+  page,
+}) => {
+  await page.goto("/de/guide#q3");
+  await selectLanguage(page, "ko");
+  await expect(page).toHaveURL("/ko/guide#q3");
+  await page.goto("/fr/guide#q2");
+  await expect(page.locator("#site-language")).toHaveValue("fr");
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await page.goto("/");
+  await expect(page).toHaveURL("/ko");
 });
