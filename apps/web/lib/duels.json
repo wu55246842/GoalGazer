@@ -1,8 +1,28 @@
 {
-  "apex": {"repo":"wu55246842/GoalGazer","ref":"apex-v1","original":true,"files":{}},
-  "corsair": {"repo":"wu55246842/GoalGazer","ref":"corsair-v1","original":true,"files":{}},
-  "frontline": {"repo":"wu55246842/GoalGazer","ref":"frontline-v1","original":true,"files":{}},
-  "strike": {"repo":"wu55246842/GoalGazer","ref":"strike-v1","original":true,"files":{}},
+  "apex": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "apex-v1",
+    "original": true,
+    "files": {}
+  },
+  "corsair": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "corsair-v1",
+    "original": true,
+    "files": {}
+  },
+  "frontline": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "frontline-v1",
+    "original": true,
+    "files": {}
+  },
+  "strike": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "strike-v1",
+    "original": true,
+    "files": {}
+  },
   "bubble": {
     "repo": "xmhuangzhijun-hue/bubble-arena",
     "ref": "56de8c646c8087bc844c58f01432aacbbd36bc8d",
@@ -47,5 +67,215 @@
       "src/server/collision.ts": "deaf8d018ff9e9b328eb1ad98a3d678088630ad3c4ee7826d2dd5833c3dee4df",
       "src/server/trailGrid.ts": "ef615d849ac857268090d7c602923ff4bdf088c27f537bb700945f322cbd5465"
     }
+  },
+  "ronin": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "ringfall": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "volt": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "ember": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "echo-fist": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "oracle": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "blood-deck": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "lantern": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "forge-cards": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "frost-deck": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "archipelago": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "sunspire": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "rail-war": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "blight": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "stormgrid": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "skykeep": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "comet": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "ridge": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "tideguns": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "bastion": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "kite": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "vault": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "corona": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "swarm": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "crown": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "beach": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "hoops": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "curve": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "pinrush": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
+  },
+  "breaker": {
+    "repo": "wu55246842/GoalGazer",
+    "ref": "studio-v1",
+    "original": true,
+    "studio": true,
+    "files": {}
   }
 }

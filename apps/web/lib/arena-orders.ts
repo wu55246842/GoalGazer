@@ -1,11 +1,19 @@
-import type { GameID } from "./duel-catalog";
+import versus from "../studio/versus.json";
+import { games, type GameID } from "./duel-catalog";
 
 type Arena = keyof typeof arenaPrompt;
 export function isArena(id: GameID): id is Arena {
   return Object.hasOwn(arenaPrompt, id);
 }
 
+const bonus = Object.fromEntries(
+  Object.entries(versus).map(([id, v]) => [
+    id,
+    v.goal + v.move.map((x, i) => i + x).join("") + "。" + v.shot.map((x, i) => "ABC"[i] + x).join("") + "。",
+  ]),
+) as Record<keyof typeof versus, string>;
 export const arenaPrompt = {
+  ...bonus,
   apex: "赛车先跑3圈。0抄内线1漂移回能2尾流超车3抢加速带。A有氮就喷B直道喷C蓄力冲刺。",
   corsair: "夺宝运回港先3箱。0全帆1绕行借洋流2远射3撞船。A断帆减速B重炮C开盾轻炮。击沉掉宝。",
   frontline: "摧毁敌基地。0快车克炮、1坦克克车、2炮克坦、3扩建混编。A上路B下路C双线费矿。占哨加速导弹。",
@@ -55,7 +63,7 @@ export function arenaSituation(
   const me = plans[side],
     enemy = plans[1 - side];
   return (
-    { apex: "圈", corsair: "箱", frontline: "基地", strike: "胜局", orbit: "血", hockey: "分" }[game] +
+    games[game].unit +
     "我:敌 " +
     pair(scores) +
     " " +

@@ -105,11 +105,11 @@ test("连续托管 · 单人接口不可用时各引擎用本地操作，仍可�
     "princeton-td",
     "cordon-fps",
     "top-shooter",
-    "classic-snake",
-    "brick-breaker",
-    "emoji-minesweeper",
-    "sudokuflow",
-    "four-in-row",
+    "dragon",
+    "meteor",
+    "quarry",
+    "locksmith",
+    "lotus",
   ]) {
     await page.goto("/play/" + id, { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "启动 AI 自动游玩" }).click();

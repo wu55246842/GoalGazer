@@ -316,7 +316,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
           </h1>
           <span className="rounded-full border border-purple-400/35 bg-purple-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-purple-200 inline-flex items-center gap-1">
             <Bot className="h-3 w-3" />
-            {t("仅 AI 自动游玩")}
+            {t(game.techInspiration==="GoalGazer Studio"?"手动游玩或 AI 托管":"仅 AI 自动游玩")}
           </span>
         </div>
 
@@ -442,6 +442,7 @@ export function PlayArenaClient({ game }: { game: GameDefinition }) {
               id={game.id}
               title={t(game.cnName)}
               turnBased={turnBased}
+              studio={game.techInspiration==="GoalGazer Studio"}
               frameHeight={game.frameHeight}
               vision={config.visionEnabled}
               onReady={setReady}

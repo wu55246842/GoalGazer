@@ -1,0 +1,272 @@
+{
+  "frost-path": {
+    "name": "冰镜迷宫",
+    "en": "Glacier Run",
+    "category": "logic",
+    "goal": "滑行直到撞墙，收齐三枚水晶后抵达出口。",
+    "desc": "Slide until blocked, collect three crystals and reach the exit.",
+    "tip": "倒推终点前可停靠的墙面。",
+    "hint": "Work backwards from the walls beside the exit."
+  },
+  "cargo": {
+    "name": "月港推箱",
+    "en": "Lunar Freight",
+    "category": "logic",
+    "goal": "绕到货箱背后，将两箱推进发光货位。",
+    "desc": "Push both containers onto the marked docks without trapping them in corners.",
+    "tip": "预留绕箱通道，货箱不能拉回。",
+    "hint": "Keep a path behind each crate."
+  },
+  "beacon": {
+    "name": "雾海灯塔",
+    "en": "Fog Signals",
+    "category": "logic",
+    "goal": "转动反射镜，把光束引向偏远的灯塔。",
+    "desc": "Rotate mirrors to route a beam to the lighthouse.",
+    "tip": "先跟踪第一处偏离目标的反射。",
+    "hint": "Trace the beam to its first wrong turn."
+  },
+  "quarry": {
+    "name": "宝石矿脉",
+    "en": "Crystal Quarry",
+    "category": "logic",
+    "goal": "点击成组矿石让上方坠落，连出大组达到目标分数。",
+    "desc": "Collapse clusters of gems. Gravity joins larger groups for a higher score.",
+    "tip": "先消除隔开的杂色矿石。",
+    "hint": "Clear small dividers to merge the big clusters."
+  },
+  "locksmith": {
+    "name": "机械密钥",
+    "en": "Cipher Wheels",
+    "category": "logic",
+    "goal": "拨动互锁齿轮让所有指针朝上，一个齿轮会带动相邻指针。",
+    "desc": "Turn linked dials until every needle points up. Adjacent wheels turn in reverse.",
+    "tip": "一次检查两个相邻指针的差值。",
+    "hint": "Check the difference between neighboring pointers."
+  },
+  "lotus": {
+    "name": "莲池跃迁",
+    "en": "Lotus Leap",
+    "category": "tabletop",
+    "goal": "跳过相邻棋子并移除它，只留一颗棋子。",
+    "desc": "Jump over adjacent stones to remove them. Finish with one stone.",
+    "tip": "别让边角的棋子失去跳板。",
+    "hint": "Keep a jumping partner near the edge."
+  },
+  "knight": {
+    "name": "骑士星图",
+    "en": "Knight Atlas",
+    "category": "tabletop",
+    "goal": "用骑士步穿越星图，不得重访，点亮全部星座。",
+    "desc": "Visit every star exactly once with knight moves.",
+    "tip": "优先照顾后续出路最少的星。",
+    "hint": "Visit stars with few onward exits first."
+  },
+  "mosaic": {
+    "name": "琉璃拼合",
+    "en": "Glassworks",
+    "category": "tabletop",
+    "goal": "滑动合并相同数字的琉璃方块，合出 128。",
+    "desc": "Slide matching glass tiles together to forge a 128 tile.",
+    "tip": "把最高等级的玻璃固定在角落。",
+    "hint": "Keep the highest tile in one corner."
+  },
+  "spectrum": {
+    "name": "光谱染坊",
+    "en": "Chromaflow",
+    "category": "tabletop",
+    "goal": "从左上角扩散染色，在步数内统一棋盘。",
+    "desc": "Flood from the top left and unite the board in one color.",
+    "tip": "选择能打开下一个大区域的颜色。",
+    "hint": "Choose a color that reaches the next large region."
+  },
+  "tiles": {
+    "name": "浮雕遗迹",
+    "en": "Relief Puzzle",
+    "category": "tabletop",
+    "goal": "移动空格将石板拼回原来顺序。",
+    "desc": "Slide engraved stones into numerical order using a single empty space.",
+    "tip": "先把第一行还原。",
+    "hint": "Solve the top row first."
+  },
+  "railjump": {
+    "name": "飞跃天际",
+    "en": "Skyline Courier",
+    "category": "arcade",
+    "goal": "在摩天楼间加速、跳跃和俯冲，穿越十座屋顶。",
+    "desc": "Build momentum, jump gaps and dive onto ten rooftops.",
+    "tip": "注意每次落地的剩余速度。",
+    "hint": "Check your landing speed before the next gap."
+  },
+  "reef": {
+    "name": "珊瑚潜行",
+    "en": "Reef Runner",
+    "category": "arcade",
+    "goal": "穿越水流和礁石，收集氧气瓶抵达深海站。",
+    "desc": "Ride ocean currents and collect oxygen on the way to a deep sea station.",
+    "tip": "当心洋流将潜艇推到礁石上。",
+    "hint": "Account for the drift before changing depth."
+  },
+  "meteor": {
+    "name": "彗星快递",
+    "en": "Comet Express",
+    "category": "arcade",
+    "goal": "穿越陨石带，规划航道回收六份货物。",
+    "desc": "Dodge an asteroid belt and pick up six cargo pods.",
+    "tip": "对照下一排陨石调整航道。",
+    "hint": "Look one wave ahead before committing."
+  },
+  "dragon": {
+    "name": "游龙灯会",
+    "en": "Lantern Wyrm",
+    "category": "arcade",
+    "goal": "舞龙收集六盏灯，龙身会增长，避开烟花和尾巴。",
+    "desc": "Collect six lanterns as the dragon grows. Avoid your own tail and the fireworks.",
+    "tip": "给尾巴留出回旋空间。",
+    "hint": "Leave room to curl back around your tail."
+  },
+  "gravity": {
+    "name": "重力列车",
+    "en": "Gravity Line",
+    "category": "arcade",
+    "goal": "切换重力让列车沿顶轨和底轨穿越带电隧道。",
+    "desc": "Flip gravity between two rails to cross an electrified tunnel.",
+    "tip": "剩余电量决定下一次翻转。",
+    "hint": "Save charge for consecutive barriers."
+  },
+  "oasis": {
+    "name": "绿洲商队",
+    "en": "Oasis Caravan",
+    "category": "management",
+    "goal": "沿沙海驿站买卖香料，保留饮水并赚够旅费。",
+    "desc": "Trade spices across the desert and keep enough water for the last crossing.",
+    "tip": "对照未来价格和剩余载重。",
+    "hint": "Balance tomorrow’s prices against pack capacity."
+  },
+  "reef-farm": {
+    "name": "潮间渔场",
+    "en": "Tidal Harvest",
+    "category": "management",
+    "goal": "在繁殖与收获间平衡，让鱼群存活并完成订单。",
+    "desc": "Manage a fishery, meeting the quota without depleting breeding stock.",
+    "tip": "保留繁殖群比一次捕光更有价值。",
+    "hint": "Protect the breeding stock between harvests."
+  },
+  "foundry": {
+    "name": "蒸汽锻炉",
+    "en": "Steamworks",
+    "category": "management",
+    "goal": "交替采矿、熔炼和冷却，避免过热并交付合金。",
+    "desc": "Mine, smelt and cool the furnace to deliver alloy before it overheats.",
+    "tip": "连续熔炼前准备冷却。",
+    "hint": "Make room for heat before smelting."
+  },
+  "orchard": {
+    "name": "云上果园",
+    "en": "Cloud Orchard",
+    "category": "management",
+    "goal": "预测降雨，灌溉、种植和采收果树，完成丰收目标。",
+    "desc": "Plant, water and harvest fruit with the help of a rain forecast.",
+    "tip": "雨天节约水箱容量。",
+    "hint": "Let the forecast guide irrigation."
+  },
+  "luna": {
+    "name": "月面基地",
+    "en": "Moon Habitat",
+    "category": "management",
+    "goal": "用太阳能维护供氧，建造四座月面居住舱。",
+    "desc": "Keep oxygen flowing and build four habitats with solar power.",
+    "tip": "人口增长前确保能源储备。",
+    "hint": "Expand power before adding residents."
+  },
+  "icewatch": {
+    "name": "寒潮哨兵",
+    "en": "Frost Watch",
+    "category": "tower-defense",
+    "goal": "分配弩塔和冰冻技能抵御三路兽潮，守住十三轮。",
+    "desc": "Hold three lanes for 13 turns with ballistas and frost spells.",
+    "tip": "预判最早抵达的一路。",
+    "hint": "Delay the closest pack first."
+  },
+  "skyshield": {
+    "name": "天穹防线",
+    "en": "Sky Shield",
+    "category": "tower-defense",
+    "goal": "优先拦截即将落地的火箭，利用连锁爆炸保护城市。",
+    "desc": "Intercept rockets over a city and trigger chain explosions.",
+    "tip": "等导弹靠拢时引爆。",
+    "hint": "Detonate as neighboring rockets converge."
+  },
+  "deep-mine": {
+    "name": "深矿护运",
+    "en": "Core Convoy",
+    "category": "tower-defense",
+    "goal": "保护移动矿车，修复损伤或呼叫火力压制前方伏兵。",
+    "desc": "Escort a moving ore hauler. Repair damage or strike ambushes in advance.",
+    "tip": "提前清除高伤害路段。",
+    "hint": "Soften the worst ambush before arrival."
+  },
+  "nest": {
+    "name": "荒星虫巢",
+    "en": "Nestfall",
+    "category": "shooter",
+    "goal": "在无人区清理繁殖虫巢，管理弹药和敌人逼近的距离。",
+    "desc": "Destroy spawning nests while managing ammunition and approaching swarms.",
+    "tip": "先打母巢还是清理近身虫群取决于剩余护盾。",
+    "hint": "Check shields before ignoring a close swarm."
+  },
+  "sentinel": {
+    "name": "极夜狙击",
+    "en": "Polar Scope",
+    "category": "shooter",
+    "goal": "利用有限弹匣追踪移动无人机，优先射击即将逃离的目标。",
+    "desc": "Track moving drones with limited ammunition and shoot before they escape.",
+    "tip": "注意无人机速度和装填空档。",
+    "hint": "Lead fast drones and time reloads between passes."
+  },
+  "curling": {
+    "name": "冰河旋壶",
+    "en": "Glacial Curling",
+    "category": "sports",
+    "goal": "选择力度和旋向，将冰壶滑进得分圈，撞开障碍。",
+    "desc": "Choose weight and curl to slide stones into the house and knock blockers aside.",
+    "tip": "碰撞会改变已经停稳的壶的位置。",
+    "hint": "Use earlier stones as bumpers."
+  },
+  "canyon": {
+    "name": "峡谷高尔夫",
+    "en": "Canyon Links",
+    "category": "sports",
+    "goal": "沿起伏峡谷切换球杆，避开沙坑和水塘，推杆入洞。",
+    "desc": "Select clubs across a rolling canyon. Avoid water and sand and putt into the cup.",
+    "tip": "最后一杆前先计算落点与旗杆距离。",
+    "hint": "Leave a short approach to the flag."
+  },
+  "bowling": {
+    "name": "星轨保龄",
+    "en": "Orbit Lanes",
+    "category": "sports",
+    "goal": "调整出手位置和角度，累计击倒十八个球瓶。",
+    "desc": "Adjust your line to knock down 18 pins across multiple racks.",
+    "tip": "瞄准头瓶侧面制造连锁倒瓶。",
+    "hint": "Aim just off center to start a cascade."
+  },
+  "lander": {
+    "name": "月湾着陆",
+    "en": "Luna Descent",
+    "category": "turn-based",
+    "goal": "用有限燃料抵消重力和横风，将登陆舱平稳降落。",
+    "desc": "Counter gravity and crosswind with limited fuel to land safely on the pad.",
+    "tip": "最后两次减速要留足燃料。",
+    "hint": "Keep fuel for the final braking burn."
+  },
+  "ruins": {
+    "name": "古塔探险",
+    "en": "Sunken Citadel",
+    "category": "turn-based",
+    "goal": "选路深入古塔，平衡药剂、护盾和钥匙，打开宝库。",
+    "desc": "Choose a path through the ruins, collecting keys and managing health and armor.",
+    "tip": "遇到精英前先获得护盾。",
+    "hint": "Acquire armor before taking the elite path."
+  }
+}

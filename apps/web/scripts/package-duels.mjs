@@ -34,6 +34,7 @@ function script(js) {
 
 export async function packageDuels(out, resolveFile) {
   for (const [name, source] of Object.entries(sources)) {
+    if(source.studio)continue;
     const files = Object.fromEntries(
       await Promise.all(
         Object.entries(source.files).map(async ([path, hash]) => [

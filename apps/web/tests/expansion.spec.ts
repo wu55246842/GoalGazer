@@ -25,12 +25,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("首页可直接进入五款开源游戏，桌面和窄屏尺寸无横向滚动", async ({ page }, info) => {
+test("首页可直接进入五款精选游戏，桌面和窄屏尺寸无横向滚动", async ({ page }, info) => {
   await page.goto("/");
   const links = page.getByRole("region", { name: "最近上架" }).getByRole("link");
   await expect(links).toHaveCount(5);
   expect(await links.evaluateAll((elements) => elements.map((e) => e.getAttribute("href")))).toEqual(
-    ["emoji-minesweeper","sudokuflow","classic-snake","brick-breaker","four-in-row"].map((id) => "/zh/play/" + id),
+    ["/zh/battle/ronin","/zh/battle/archipelago","/zh/battle/oracle","/zh/play/quarry","/zh/play/railjump"],
   );
   for (const width of [1440, 1280, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 930 });
@@ -46,7 +46,7 @@ test("首页可直接进入五款开源游戏，桌面和窄屏尺寸无横向�
       await page.screenshot({ path: info.outputPath("home-" + width + ".png") });
     }
   }
-  await links.first().click();
+  await links.nth(3).click();
   await expect(start(page)).toBeEnabled();
 });
 

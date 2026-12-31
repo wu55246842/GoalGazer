@@ -92,5 +92,5 @@ export function installGame(adapter: GameAdapter) {
     guard(report);
     requestAnimationFrame(tick);
   });
-  return { toggle: () => send({ type: "toggle" }), isRunning: () => running };
+  return { report, toggle: () => send({ type: "toggle" }), isRunning: () => running };
 }

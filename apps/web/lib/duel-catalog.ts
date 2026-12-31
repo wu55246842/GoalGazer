@@ -1,10 +1,18 @@
+import versus from "../studio/versus.json";
 // Each low pair of bits selects movement. The weapon or shot is the high part.
 // Only these integers travel over WebRTC; the text of the prompt stays local.
 function combinations(movement: string[], attack: string[]) {
   return attack.flatMap((shot) => movement.map((move) => move + " · " + shot));
 }
 
+type Extra = keyof typeof versus;
+export const extras = Object.keys(versus) as Extra[];
+function extra(id: Extra) {
+  const { move, shot, name, genre, unit, goal } = versus[id];
+  return { name, genre, unit, goal, tactics: combinations(move, shot) };
+}
 export const games = {
+  ...(Object.fromEntries(extras.map((id) => [id, extra(id)])) as Record<Extra, ReturnType<typeof extra>>),
   apex: {
     tactics: combinations(
       ["内线抢弯", "漂移回能", "尾流超车", "抢加速带"],
@@ -68,6 +76,7 @@ export const games = {
 export type GameID = keyof typeof games;
 export const PLAN_MS = 6000;
 export const STEP_MS: Record<GameID, number> = {
+  ...(Object.fromEntries(extras.map((id) => [id, 200])) as Record<Extra, number>),
   apex: 200,
   corsair: 200,
   frontline: 200,

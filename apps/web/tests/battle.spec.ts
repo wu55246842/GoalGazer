@@ -48,6 +48,21 @@ async function noStorage(page: Page) {
   for (const key of keys) expect(data).not.toContain(key);
 }
 
+for (const id of ["ronin", "oracle", "archipelago", "skykeep", "kite", "hoops"] as const) {
+  test("完整双模型对战 · " + id, async ({ page }) => {
+    test.setTimeout(105000);
+    const { calls, leaks } = await mock(page, id);
+    await page.goto("/zh/battle/" + id);
+    await expect(status(page)).toHaveText("等待开局", { timeout: 18000 });
+    await fill(page, 0);
+    await fill(page, 1);
+    await page.getByRole("button", { name: "开始对战" }).click();
+    await expect(status(page)).toHaveText(/^对局结束 · (蓝方|粉方)获胜$/, { timeout: 80000 });
+    expect(Math.min(...calls)).toBeGreaterThan(0);
+    expect(leaks).toEqual([]);
+  });
+}
+
 for (const id of duelIds) {
   test("同屏两把密钥 · " + id, async ({ page }, info) => {
     const { calls, leaks } = await mock(page, id);

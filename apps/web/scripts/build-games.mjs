@@ -1,10 +1,10 @@
+import { pack } from "../studio/package.mjs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { dirname } from "node:path";
 import { packageModels } from "./package-models.mjs";
 import { packageDuels } from "./package-duels.mjs";
-import { packageUpstreams } from "./package-upstreams.mjs";
 
 // Upstream has no package.json. Resolve the runtime files as a pinned dependency.
 const repo = "CNSleepybear/tower-defense-roguelike-afk";
@@ -68,7 +68,8 @@ await writeFile(out + "/barrens-outpost.json", JSON.stringify({
 }));
 await writeFile(out + "/barrens-outpost.LICENSE.txt", files.LICENSE);
 
-await packageUpstreams(out, resolveFile);
+await pack(out, true);
+await pack(out,false);
 await packageDuels(out, resolveFile);
 await packageModels(out);
 

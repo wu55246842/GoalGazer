@@ -1,4 +1,5 @@
 "use client";
+import versus from "@/studio/versus.json";
 
 import { SiteLink, useFrameLanguage, useTranslation } from "@/components/Language";
 import { useEffect, useRef, useState } from "react";
@@ -23,7 +24,7 @@ import { isArena } from "@/lib/arena-orders";
 import { PLAN_MS } from "@/lib/duel-catalog";
 import { newAccount, geminiReasoning, fastRouterEffort } from "@/lib/platforms";
 
-const icons = {
+const icons: Partial<Record<GameID, typeof Flag>> = {
   apex: Flag,
   corsair: Sailboat,
   frontline: Factory,
@@ -52,6 +53,7 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
     room: "",
     connectedByUser: false,
   });
+  const [filter, setFilter] = useState(-1);
   const [version, setVersion] = useState(0);
   const [locked, setLocked] = useState(false);
   useEffect(() => {
@@ -84,25 +86,58 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
           </SiteLink>
         </p>
       ) : (
-        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-          {(Object.keys(games) as GameID[]).map((id) => {
-            const Icon = icons[id];
-            return (
+        <div className="mb-5">
+          <div className="flex gap-2 flex-wrap mb-3">
+            {["全部", "街机格斗", "卡牌策略", "据点战略", "弹道炮战", "空海追逐", "球场竞技"].map((f, j) => (
               <button
-                key={id}
-                disabled={locked || setup.mode === "guest" || setup.mode === "host"}
-                aria-pressed={setup.game === id}
-                onClick={() => change(id)}
-                className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-left text-sm font-bold aria-pressed:border-cyan-400 aria-pressed:bg-cyan-400/10 sm:p-4 sm:text-base"
+                key={f}
+                aria-pressed={filter === j - 1}
+                onClick={() => setFilter(j - 1)}
+                className="rounded-full border border-slate-700 px-3 py-1.5 text-xs aria-[pressed=true]:bg-sky-500/25 aria-[pressed=true]:text-sky-200"
               >
-                <Icon size={23} className="shrink-0 text-cyan-300" />
-                <span>
-                  {t(games[id].name)}
-                  <small className="block text-xs font-normal text-slate-400">{t(games[id].genre)}</small>
-                </span>
+                {t(f)}
               </button>
-            );
-          })}
+            ))}
+          </div>
+          <div
+            key={filter}
+            className="grid max-h-60 grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 overflow-y-auto pr-2"
+          >
+            {(Object.keys(games) as GameID[]).map((id) => {
+              const ext = versus[id as keyof typeof versus];
+              const group =
+                ext?.group ??
+                ({ strike: 0, frontline: 2, orbit: 4, corsair: 4, hockey: 5 } as Record<string, number>)[id];
+              if (filter !== -1 && group !== filter) return null;
+              const Icon = icons[id] ?? Swords;
+              return (
+                <button
+                  key={id}
+                  disabled={locked || setup.mode === "guest" || setup.mode === "host"}
+                  aria-pressed={setup.game === id}
+                  onClick={() => change(id)}
+                  className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-left text-sm font-bold aria-pressed:border-cyan-400 aria-pressed:bg-cyan-400/10 sm:p-4 sm:text-base"
+                >
+                  {ext ? (
+                    <img
+                      alt=""
+                      width={75}
+                      height={44}
+                      src={"/previews/" + id + ".jpg"}
+                      className="hidden lg:block w-[33%] aspect-video rounded-lg object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Icon size={23} className="shrink-0 text-cyan-300" />
+                  )}
+                  <span>
+                    {t(games[id].name)}
+                    <small className="block text-xs font-normal text-slate-400">{t(games[id].genre)}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
       <Arena
@@ -470,7 +505,12 @@ function Arena({
           <p className="flex flex-wrap gap-3 text-xs text-slate-400">
             {"original" in source ? (
               <a
-                href={"https://github.com/" + source.repo + "/tree/main/apps/web/duels"}
+                href={
+                  "https://github.com/" +
+                  source.repo +
+                  "/tree/main/apps/web/" +
+                  ("studio" in source ? "studio" : "duels")
+                }
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 hover:text-sky-300"
@@ -582,7 +622,7 @@ function Arena({
               </h3>
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 {t("双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每")} {PLAN_MS / 1000}{" "}
-                {t("秒独立更新。")}{" "}
+                {t("秒独立更新。")} {t(game in versus && versus[game as keyof typeof versus].tip)}{" "}
                 {t(game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。")}
                 {t(game === "apex" && "模型选择过弯、跟车或争抢加速带，以及氮气释放时机。")}
                 {t(game === "corsair" && "模型选择航行策略和火力配置，船只自动追击、拾宝和返港。")}

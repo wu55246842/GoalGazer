@@ -10,6 +10,7 @@ interface Props {
   title: string;
   turnBased: boolean;
   frameHeight?: string;
+  studio?:boolean;
   vision: boolean;
   onReady(ready: boolean): void;
   onTelemetry(data: GameTelemetry): void;
@@ -172,7 +173,7 @@ export const FrameGame = forwardRef<GameEngineHandle, Props>(function FrameGame(
     <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#101c1c] [container-type:inline-size]">
       {markup ? (
         <iframe key={revision} style={{ height: props.frameHeight }} title={props.title} sandbox="allow-scripts" srcDoc={markup}
-          className={`block w-full ${props.turnBased ? "h-[calc(65cqw+188px)]" : "h-[min(966px,calc(150vw+72px))]"}`}
+          className={`block w-full ${props.studio ? "h-[calc(65cqw+298px)]" : props.turnBased ? "h-[calc(65cqw+188px)]" : "h-[min(966px,calc(150vw+72px))]"}`}
           onLoad={e => connect(e.currentTarget)} />
       ) : <div className="grid h-96 place-items-center text-slate-300">{t("正在载入游戏…")}</div>}
     </div>

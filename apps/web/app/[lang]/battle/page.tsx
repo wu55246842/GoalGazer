@@ -24,6 +24,16 @@ export default function Lobby() {
               href={page.path}
               className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 hover:border-cyan-400"
             >
+              {!["hockey", "bubble", "orbit", "trails"].some((id) => page.path === "/battle/" + id) && (
+                <img
+                  className="rounded-xl mb-3 w-full aspect-video object-cover"
+                  src={"/previews/" + page.path.split("/").pop() + ".jpg"}
+                  alt=""
+                  loading="lazy"
+                  width={1200}
+                  height={700}
+                />
+              )}
               <h3 className="font-bold text-sky-300">
                 <T value={page.name} /> →
               </h3>

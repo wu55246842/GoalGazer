@@ -13,6 +13,8 @@ export interface Challenge {
   stats(): [string, number, number, string, number];
   state(): object;
   choices(): Move[];
+  label?(move: Move): string;
+  pick?(x: number, y: number): Move | undefined;
   play(move: Move): string;
   won(): boolean;
   score(): number;
@@ -29,10 +31,12 @@ export function mount(create: () => Challenge) {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let current = create();
   let turn = 0;
+  const history: Move[] = [];
   let phase: "idle" | "running" | "victory" | "gameover" = "idle";
   let paused = false;
   let last = "等待 AI 开局";
   let rawResult = last;
+  const controls = document.querySelector<HTMLElement>("#manual");
   let clock = 0,
     playedAt = -10;
   let frameTime = performance.now();
@@ -53,6 +57,31 @@ export function mount(create: () => Challenge) {
       item.append(ui(name), label);
       section.append(item);
     }
+    if (controls && current.label) {
+      controls.replaceChildren();
+      const manualButton = (name: string, action: () => void) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = ui(name);
+        btn.disabled = phase === "running" && !paused;
+        btn.onclick = () => {
+          if (bridge.isRunning()) return;
+          action();
+          bridge.report();
+          render();
+        };
+        controls.append(btn);
+      };
+      if (!finished()) for (const m of current.choices()) manualButton(current.label(m), () => takeOver(m));
+      if (history.length)
+        manualButton("撤销一步", () => {
+          const remaining = history.slice(0, -1);
+          reset();
+          for (const move of remaining) takeOver(move);
+          playedAt = -10;
+        });
+      manualButton("重置对局", reset);
+    }
     result.dataset.phase = phase;
     rawResult =
       (paused
@@ -68,6 +97,7 @@ export function mount(create: () => Challenge) {
     );
   }
   function reset() {
+    history.length = 0;
     current = create();
     turn = 0;
     phase = "idle";
@@ -77,6 +107,46 @@ export function mount(create: () => Challenge) {
     last = "等待 AI 开局";
     display();
     render();
+  }
+  function takeOver(m: Move) {
+    if (bridge.isRunning() || finished()) return;
+    phase = "running";
+    paused = true;
+    applyMove(m);
+  }
+  if (controls) {
+    canvas.onclick = (e) => {
+      if (bridge.isRunning() || finished()) return;
+      const r = canvas.getBoundingClientRect();
+      const move = current.pick?.((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      if (move) {
+        takeOver(move);
+        bridge.report();
+      }
+      render();
+    };
+    window.addEventListener("keydown", (e) => {
+      if (e.repeat || bridge.isRunning() || finished()) return;
+      const arrow = ["←", "→", "↑", "↓"][["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(e.key)];
+      const move = current.choices().find((m) => arrow && current.label?.(m) === arrow);
+      if (move) {
+        e.preventDefault();
+        takeOver(move);
+        bridge.report();
+        render();
+      }
+    });
+  }
+  function applyMove(move: Move) {
+    if (controls) history.push(move);
+    last = current.play(move);
+    playedAt = clock;
+    turn++;
+    if (current.won()) phase = "victory";
+    else if (turn >= current.limit || !current.choices().length) phase = "gameover";
+    if (finished()) paused = false;
+    display();
+    if (reducedMotion.matches) render();
   }
   const bridge = installGame({
     reset,
@@ -125,13 +195,7 @@ export function mount(create: () => Challenge) {
         .find((option) => Object.keys(option).every((k) => option[k] === input[k]));
       if (!move || phase !== "running" || paused)
         return { ok: false, summary: "动作不在可选列表中，继续托管可重新决策。" };
-      last = current.play(move);
-      playedAt = clock;
-      turn++;
-      if (reducedMotion.matches) render();
-      if (current.won()) phase = "victory";
-      else if (turn >= current.limit || !current.choices().length) phase = "gameover";
-      display();
+      applyMove(move);
       return { ok: true, summary: rawResult };
     },
     snapshot: () => canvas.toDataURL("image/jpeg", 0.78),
@@ -157,7 +221,7 @@ export function mount(create: () => Challenge) {
     const delta = now - frameTime;
     if (delta < 30) return;
     frameTime = now;
-    if (paused || (finished() && clock - playedAt > 0.85)) return;
+    if ((paused && (!controls || clock - playedAt > 0.85)) || (finished() && clock - playedAt > 0.85)) return;
     clock += Math.min(delta / 1000, 0.1);
     if (!reducedMotion.matches || (finished() && clock - playedAt > 0.85)) render();
   }
@@ -168,7 +232,7 @@ export function mount(create: () => Challenge) {
       reducedMotion.matches ? 0 : clock,
       reducedMotion.matches ? 1 : Math.min(1, (clock - playedAt) / 0.85),
     );
-    if (finished() && clock - playedAt > 0.85) {
+    if (finished() && (reducedMotion.matches || clock - playedAt > 0.85)) {
       ctx.fillStyle = "#040914bc";
       ctx.fillRect(0, 0, 840, 546);
       text(ctx, phase === "victory" ? "挑战成功" : "挑战失败", 420, 230, 48, current.accent);

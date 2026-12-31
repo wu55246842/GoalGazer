@@ -54,11 +54,7 @@ export default function HomePage() {
             <T value={"双人 AI 对战"} /> <span className="ml-2 font-mono text-sm text-pink-300">1 V 1</span>
           </h2>
           <p className="mt-1 text-sm text-slate-300">
-            <T
-              value={
-                "八款实时对战游戏，从赛道竞速、海战夺旗到即时战略和街机格斗 · 双方独立指挥，各用自己的密钥"
-              }
-            />
+            <T value={"从格斗、卡牌到即时战略，双方模型独立决策，各自使用自己的密钥。"} />
           </p>
         </div>
         <ArrowRight className="text-cyan-300 transition group-hover:translate-x-1" />
@@ -102,28 +98,49 @@ export default function HomePage() {
           <T value={"最近上架"} />
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-          {GAMES.filter((game) => game.frameHeight)
-            .slice(-5)
-            .map((game) => (
-              <Link
-                key={game.id}
-                href={`/play/${game.id}`}
-                className="group overflow-hidden rounded-xl border border-slate-800 bg-[#0d1426] transition hover:-translate-y-1 hover:border-sky-400/60"
-              >
-                <Image
-                  src={`/previews/${game.id}.jpg`}
-                  alt=""
-                  unoptimized
-                  width={1260}
-                  height={819}
-                  className="w-full"
-                />
-                <span className="flex items-center justify-center gap-2 py-2 text-xs font-semibold text-white sm:py-3 sm:text-sm">
-                  <Play className="hidden h-3.5 w-3.5 sm:block" style={{ color: game.accentHex }} />
-                  <T value={game.cnName} />
+          {[
+            ...(["ronin", "archipelago", "oracle"] as const).map((id) => ({
+              id,
+              href: "/battle/" + id,
+              name: duels[id].name,
+              ext: "jpg",
+              label: duels[id].genre,
+            })),
+            ...["quarry", "railjump"].map((id) => {
+              const game = GAMES.find((g) => g.id === id)!;
+              return {
+                id,
+                href: "/play/" + id,
+                name: game.cnName,
+                ext: "webp",
+                label: CATEGORIES.find((c) => c.slug === game.category)!.name,
+              };
+            }),
+          ].map((game) => (
+            <Link
+              key={game.id}
+              href={game.href}
+              className="group overflow-hidden rounded-xl border border-slate-800 bg-[#0d1426] transition hover:-translate-y-1 hover:border-sky-400/60"
+            >
+              <Image
+                src={`/previews/${game.id}.${game.ext}`}
+                alt=""
+                unoptimized
+                width={1260}
+                height={819}
+                className="aspect-[12/7] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <span className="flex items-center justify-center gap-2 py-2 text-xs font-semibold text-white sm:py-3 sm:text-sm">
+                <Play className="hidden h-3.5 w-3.5 sm:block" style={{ color: "#65e8ff" }} />
+                <span className="flex flex-col gap-0.5">
+                  <T value={game.name} />
+                  <span className="text-xs text-sky-300 font-normal">
+                    <T value={game.label} />
+                  </span>
                 </span>
-              </Link>
-            ))}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
