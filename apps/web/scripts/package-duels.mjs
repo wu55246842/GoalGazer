@@ -36,7 +36,10 @@ export async function packageDuels(out, resolveFile) {
   for (const [name, source] of Object.entries(sources)) {
     const files = Object.fromEntries(
       await Promise.all(
-        Object.entries(source.files).map(async ([path, hash]) => [path, await resolveFile(path, hash, source)]),
+        Object.entries(source.files).map(async ([path, hash]) => [
+          path,
+          await resolveFile(path, hash, source),
+        ]),
       ),
     );
     const root = resolve(".game-cache", source.ref);
@@ -63,20 +66,27 @@ export async function packageDuels(out, resolveFile) {
         },
       ],
     });
-    const license = [
-      source.repo + "@" + source.ref,
-      files.LICENSE,
-      files["dist/PHASER-LICENSE.txt"],
-      files["THIRD_PARTY_NOTICES.md"],
-    ]
-      .filter(Boolean)
-      .join("\n\n");
+    const backdrop = source.original
+      ? '<img id="stage" hidden src="data:image/webp;base64,' +
+        (await readFile("duels/" + name + ".webp")).toString("base64") +
+        '">'
+      : "";
+    const license = source.original
+      ? "GoalGazer original · " + name
+      : [
+          source.repo + "@" + source.ref,
+          files.LICENSE,
+          files["dist/PHASER-LICENSE.txt"],
+          files["THIRD_PARTY_NOTICES.md"],
+        ]
+          .filter(Boolean)
+          .join("\n\n");
     const html = `<!doctype html><meta charset="utf-8">
       <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
       <style>html,body,#game{width:100%;height:100%;overflow:hidden;margin:0}canvas{display:block;width:100%!important;height:100%!important;margin:0!important}</style>
       <body>${name === "bubble" ? bubbleScene(files) : '<canvas width="1200" height="700"></canvas>'}
-      ${script(bundle.outputFiles[0].text)}</body>`;
+      ${backdrop}${script(bundle.outputFiles[0].text)}</body>`;
     await writeFile(out + "/duel-" + name + ".json", JSON.stringify({ ref: source.ref, html, license }));
-    await writeFile(out + "/duel-" + name + ".LICENSE.txt", license);
+    if (!source.original) await writeFile(out + "/duel-" + name + ".LICENSE.txt", license);
   }
 }

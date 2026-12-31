@@ -1,4 +1,6 @@
 {
+  "frontline": {"repo":"wu55246842/GoalGazer","ref":"frontline-v1","original":true,"files":{}},
+  "strike": {"repo":"wu55246842/GoalGazer","ref":"strike-v1","original":true,"files":{}},
   "bubble": {
     "repo": "xmhuangzhijun-hue/bubble-arena",
     "ref": "56de8c646c8087bc844c58f01432aacbbd36bc8d",

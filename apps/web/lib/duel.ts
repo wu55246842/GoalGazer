@@ -227,14 +227,16 @@ export class Match {
       const elapsed = b.turn * STEP_MS[this.game];
       const previous = this.view.board;
       this.update({ board: b, elapsed, phase: b.turn ? "playing" : "idle" });
-      if (this.game === "hockey" && previous) {
+      if ((this.game === "hockey" || this.game === "strike") && previous) {
         const scorer = b.scores.findIndex((score, i) => score > previous.scores[i]);
         if (scorer >= 0) {
           const plan = this.view.pilots[scorer].plan;
           this.change(
             scorer,
             {},
-            "进球 " + b.scores.join(" : ") + (plan === null ? "" : "　" + games.hockey.tactics[plan]),
+            (this.game === "strike" ? "击倒 " : "进球 ") +
+              b.scores.join(" : ") +
+              (plan === null ? "" : "　" + games[this.game].tactics[plan]),
           );
         }
       }

@@ -5,6 +5,20 @@ function combinations(movement: string[], attack: string[]) {
 }
 
 export const games = {
+  frontline: {
+    tactics: combinations(["突击车", "重坦", "火箭炮", "扩建混编"], ["上路", "下路", "双线"]),
+    name: "矿脉前线",
+    genre: "即时战略",
+    unit: "指挥部",
+    goal: "采矿扩建，沿两路生产装甲部队。占领前哨可加速导弹充能，先摧毁敌方指挥部获胜。",
+  },
+  strike: {
+    tactics: combinations(["近身连拳", "扫腿牵制", "格挡反击", "腾空突袭"], ["快攻", "重击", "聚气"]),
+    name: "霓虹拳擂",
+    genre: "街机格斗",
+    unit: "胜局",
+    goal: "连拳、扫腿、防反和腾空突袭互相制约。满能量可释放必杀技，击倒对手两次获胜。",
+  },
   bubble: {
     tactics: ["优先炸箱", "抢道具", "追击对手", "谨慎避险", "卡位封路", "抢占中心"],
     name: "泡泡竞技场",
@@ -36,5 +50,12 @@ export const games = {
 };
 export type GameID = keyof typeof games;
 export const PLAN_MS = 6000;
-export const STEP_MS: Record<GameID, number> = { bubble: 200, orbit: 250, hockey: 200, trails: 250 };
+export const STEP_MS: Record<GameID, number> = {
+  frontline: 200,
+  strike: 200,
+  bubble: 200,
+  orbit: 250,
+  hockey: 200,
+  trails: 250,
+};
 export const duelIds = Object.keys(games) as GameID[];

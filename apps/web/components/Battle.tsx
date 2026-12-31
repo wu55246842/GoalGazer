@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bomb, Crosshair, Disc3, ExternalLink, LockKeyhole, Swords, Waypoints } from "lucide-react";
+import {
+  Factory,
+  BicepsFlexed,
+  Bomb,
+  Crosshair,
+  Disc3,
+  ExternalLink,
+  LockKeyhole,
+  Swords,
+  Waypoints,
+} from "lucide-react";
 import { games, GameID, initial, Match, Mode, Seat, sides, checkSeats } from "@/lib/duel";
 import sources from "@/lib/duels.json";
 import { ModelFields } from "@/components/ModelFields";
@@ -10,7 +20,14 @@ import { isArena } from "@/lib/arena-orders";
 import { PLAN_MS } from "@/lib/duel-catalog";
 import { newAccount, geminiReasoning, fastRouterEffort } from "@/lib/platforms";
 
-const icons = { bubble: Bomb, orbit: Crosshair, hockey: Disc3, trails: Waypoints };
+const icons = {
+  frontline: Factory,
+  strike: BicepsFlexed,
+  bubble: Bomb,
+  orbit: Crosshair,
+  hockey: Disc3,
+  trails: Waypoints,
+};
 const colors = ["text-cyan-300", "text-pink-400"];
 const button =
   "rounded-xl border border-slate-700 px-3 py-2 text-sm font-bold transition hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed";
@@ -61,7 +78,7 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
           </a>
         </p>
       ) : (
-        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-4">
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 sm:gap-3">
           {(Object.keys(games) as GameID[]).map((id) => {
             const Icon = icons[id];
             return (
@@ -421,21 +438,40 @@ function Arena({
             </div>
           )}
           <p>
-            {meta.goal} {game === "hockey" ? "死球自动重发。" : "同时出局自动加赛。"}
+            {meta.goal}{" "}
+            {game === "hockey"
+              ? "死球自动重发。"
+              : game === "strike"
+                ? "双倒重赛本局。"
+                : "同时出局自动加赛。"}
           </p>
           <p className="flex flex-wrap gap-3 text-xs text-slate-400">
-            <a
-              className="inline-flex items-center gap-1 hover:text-sky-300"
-              href={"https://github.com/" + source.repo + "/tree/" + source.ref}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <ExternalLink size={13} />
-              {source.repo}
-            </a>
-            <a href={"/arcade/duel-" + game + ".LICENSE.txt"} target="_blank" rel="noreferrer">
-              开源许可
-            </a>
+            {"original" in source ? (
+              <a
+                href={"https://github.com/" + source.repo + "/tree/main/apps/web/duels"}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 hover:text-sky-300"
+              >
+                <ExternalLink size={13} />
+                GoalGazer 原创 · 游戏源码
+              </a>
+            ) : (
+              <>
+                <a
+                  className="inline-flex items-center gap-1 hover:text-sky-300"
+                  href={"https://github.com/" + source.repo + "/tree/" + source.ref}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <ExternalLink size={13} />
+                  {source.repo}
+                </a>
+                <a href={"/arcade/duel-" + game + ".LICENSE.txt"} target="_blank" rel="noreferrer">
+                  开源许可
+                </a>
+              </>
+            )}
           </p>
         </div>
       </section>
@@ -524,6 +560,8 @@ function Arena({
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
                 {game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。"}
+                {game === "frontline" && "双方模型各自决定主力兵种、扩建时机与进攻路线。"}
+                {game === "strike" && "双方模型各自决定招式和节奏，角色实时判断距离、格挡和连招。"}
                 {game === "orbit" && "模型根据血量、弹道威胁和对方打法，组合 4 种走位与 3 种火力。"}
                 {game === "hockey" && "模型根据比分、来球与对手站位，组合 4 种阵型与 3 条射门路线。"}
                 失败时沿用该方上次的模型指令。

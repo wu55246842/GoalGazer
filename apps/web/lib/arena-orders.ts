@@ -1,10 +1,13 @@
 import type { GameID } from "./duel-catalog";
 
-export function isArena(id: GameID): id is "orbit" | "hockey" {
-  return id === "orbit" || id === "hockey";
+type Arena = keyof typeof arenaPrompt;
+export function isArena(id: GameID): id is Arena {
+  return Object.hasOwn(arenaPrompt, id);
 }
 
 export const arenaPrompt = {
+  frontline: "摧毁敌基地。0快车克炮、1坦克克车、2炮克坦、3扩建混编。A上路B下路C双线费矿。占哨加速导弹。",
+  strike: "格斗先胜2局。0连拳1扫腿2防反3跳击破防。A快攻B重击C聚气必杀。",
   orbit: "星舰PK，击毁敌舰。0环绕1突进快装2闪避慢装3拉距，A预瞄B速射C高速狙击。",
   hockey: "气垫球先得5分。0守门1迎击2拦截3压网，A打空当B上路折射C下路折射。",
 };
@@ -39,7 +42,7 @@ export function arenaOrder(clean: string) {
 }
 
 export function arenaSituation(
-  game: "orbit" | "hockey",
+  game: Arena,
   scores: number[],
   hints: string[],
   plans: (number | null)[],
@@ -50,7 +53,7 @@ export function arenaSituation(
   const me = plans[side],
     enemy = plans[1 - side];
   return (
-    (game === "orbit" ? "血" : "分") +
+    { frontline: "基地", strike: "胜局", orbit: "血", hockey: "分" }[game] +
     "我:敌 " +
     pair(scores) +
     " " +

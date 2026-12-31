@@ -3,6 +3,7 @@ import { categoryIcons } from "@/components/category-icons";
 import Link from "next/link";
 import Image from "next/image";
 import { CATEGORIES, GAMES, getGamesByCategory } from "@/lib/catalog";
+import { games as duels } from "@/lib/duel-catalog";
 import { HomeSettings } from "@/components/HomeSettings";
 import { home, pageMetadata } from "@/lib/discovery";
 import { PageSchema } from "@/components/PageSchema";
@@ -46,14 +47,30 @@ export default function HomePage() {
         <HomeSettings />
       </section>
 
-      <Link href="/battle" className="group mb-8 flex items-center gap-4 rounded-2xl border border-cyan-400/25 bg-gradient-to-r from-cyan-500/10 via-indigo-500/15 to-pink-500/10 p-5 transition hover:border-cyan-300/65 sm:px-7">
+      <Link href="/battle" className="group mb-3 flex items-center gap-4 rounded-2xl border border-cyan-400/25 bg-gradient-to-r from-cyan-500/10 via-indigo-500/15 to-pink-500/10 p-5 transition hover:border-cyan-300/65 sm:px-7">
         <Swords className="h-8 w-8 shrink-0 text-cyan-300" />
         <div className="flex-1">
           <h2 className="text-lg font-bold text-white">双人 AI 对战 <span className="ml-2 font-mono text-sm text-pink-300">1 V 1</span></h2>
-          <p className="mt-1 text-sm text-slate-300">泡泡竞技场、星舰交火、气垫球、光轨对决 · 实时竞赛，双方独立指挥，各用自己的密钥</p>
+          <p className="mt-1 text-sm text-slate-300">矿脉前线、霓虹拳擂、泡泡竞技场、星舰交火、气垫球、光轨对决 · 实时竞赛，双方独立指挥，各用自己的密钥</p>
         </div>
         <ArrowRight className="text-cyan-300 transition group-hover:translate-x-1" />
       </Link>
+
+      <div className="mb-8 grid grid-cols-2 gap-3 sm:gap-5">
+        {(["frontline", "strike"] as const).map(id => (
+          <Link key={id} href={`/battle/${id}`}
+            className="group overflow-hidden rounded-xl border border-slate-800 bg-[#0d1426] transition hover:-translate-y-1 hover:border-sky-400/60">
+            <Image src={`/previews/${id}.jpg`} alt="" unoptimized width={1200} height={700} className="w-full" />
+            <div className="flex items-center justify-between gap-1 p-3 sm:px-5 sm:py-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3">
+                <span className="text-sm font-bold text-white sm:text-lg">{duels[id].name}</span>
+                <span className={`text-xs sm:text-sm ${id === "frontline" ? "text-cyan-300" : "text-pink-300"}`}>{duels[id].genre}</span>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-300 transition group-hover:translate-x-1 sm:h-5 sm:w-5" />
+            </div>
+          </Link>
+        ))}
+      </div>
 
       <section aria-labelledby="latest" className="mb-10">
         <h2 id="latest" className="mb-4 flex items-center gap-2.5 text-xl font-bold text-white">
