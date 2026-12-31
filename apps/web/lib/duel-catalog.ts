@@ -1,3 +1,9 @@
+// Each low pair of bits selects movement. The weapon or shot is the high part.
+// Only these integers travel over WebRTC; the text of the prompt stays local.
+function combinations(movement: string[], attack: string[]) {
+  return attack.flatMap((shot) => movement.map((move) => move + " · " + shot));
+}
+
 export const games = {
   bubble: {
     tactics: ["优先炸箱", "抢道具", "追击对手", "谨慎避险", "卡位封路", "抢占中心"],
@@ -7,18 +13,18 @@ export const games = {
     goal: "炸开箱子、收集道具，最后存活者获胜。僵持时火焰会从边缘向内蔓延。",
   },
   orbit: {
-    tactics: ["环绕射击", "持续追瞄", "侧向闪避", "拉开距离"],
+    tactics: combinations(["环绕", "突进", "闪避", "拉距"], ["预瞄", "速射", "狙击"]),
     name: "星舰交火",
     genre: ".io 射击",
     unit: "生命",
-    goal: "转向即开火。选择固定航向躲避弹幕，或追瞄敌舰。击毁敌舰获胜。加赛轮流先开火，首次先手随机。",
+    goal: "每舰 200 生命，命中扣 10 点。移动与炮塔独立控制，战区逐渐收缩，击毁敌舰获胜。",
   },
   hockey: {
-    tactics: ["守门反击", "主动迎击", "预判拦截", "中线压迫"],
+    tactics: combinations(["守门", "迎击", "拦截", "压网"], ["打空当", "上路折射", "下路折射"]),
     name: "气垫球",
     genre: "双人体育",
     unit: "进球",
-    goal: "蓝方守左，粉方守右。抓准反弹的时机，先得两分获胜。僵持重发时双方球门同步加宽。",
+    goal: "蓝方守左，粉方守右，先得五分获胜。长回合中球门逐渐加宽，球拍缩小，过中线时球会加速。",
   },
   trails: {
     tactics: ["争夺空间", "切断路线", "靠左巡航", "靠右巡航"],

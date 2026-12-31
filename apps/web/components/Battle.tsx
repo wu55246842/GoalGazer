@@ -6,6 +6,7 @@ import { games, GameID, initial, Match, Mode, Seat, sides, checkSeats } from "@/
 import sources from "@/lib/duels.json";
 import { ModelFields } from "@/components/ModelFields";
 import { loadProfile, saveProfile, forgetProfile, type Profile } from "@/lib/duel-profiles";
+import { isArena } from "@/lib/arena-orders";
 import { PLAN_MS } from "@/lib/duel-catalog";
 import { newAccount, geminiReasoning, fastRouterEffort } from "@/lib/platforms";
 
@@ -346,7 +347,9 @@ function Arena({
     window.addEventListener("pagehide", leave);
     const load = new AbortController();
     const timeout = setTimeout(() => load.abort(), 20000);
-    fetch("/arcade/duel-" + game + ".json?v=rt5-" + source.ref, { signal: load.signal })
+    fetch("/arcade/duel-" + game + ".json?v=" + (isArena(game) ? "rt6-" : "rt5-") + source.ref, {
+      signal: load.signal,
+    })
       .then((res) => res.json())
       .then((file) => {
         if (file.ref !== source.ref || !file.html) throw new Error();
@@ -404,6 +407,19 @@ function Arena({
           )}
         </div>
         <div className="space-y-2 p-4 text-sm leading-relaxed text-slate-300">
+          {board?.situation && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 font-mono text-xs tabular-nums">
+              <span className={colors[0]}>
+                蓝方 {view.pilots[0].plan === null ? board.stats?.[0] : meta.tactics[view.pilots[0].plan]}
+              </span>
+              <span className="text-slate-200">
+                {done && board.finished ? sides[board.winner] + "获胜" : board.situation}
+              </span>
+              <span className={colors[1]}>
+                粉方 {view.pilots[1].plan === null ? board.stats?.[1] : meta.tactics[view.pilots[1].plan]}
+              </span>
+            </div>
+          )}
           <p>
             {meta.goal} {game === "hockey" ? "死球自动重发。" : "同时出局自动加赛。"}
           </p>
@@ -508,6 +524,8 @@ function Arena({
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
                 {game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。"}
+                {game === "orbit" && "模型根据血量、弹道威胁和对方打法，组合 4 种走位与 3 种火力。"}
+                {game === "hockey" && "模型根据比分、来球与对手站位，组合 4 种阵型与 3 条射门路线。"}
                 失败时沿用该方上次的模型指令。
                 {short ? "达到上限前可手动结束。" : "一直玩到分出胜负，可随时手动结束。"}
               </p>
@@ -589,6 +607,9 @@ function Arena({
                       {pilot.plan === null ? "尚无指令" : meta.tactics[pilot.plan]}
                     </span>
                   </div>
+                  {board.stats && (
+                    <div className="mt-1 font-mono tabular-nums text-slate-300">{board.stats[i]}</div>
+                  )}
                   {mine && pilot.requested && (
                     <div className="mt-2 space-y-1 break-all font-mono text-slate-300">
                       <div>请求 {pilot.requested}</div>
@@ -653,7 +674,15 @@ function Arena({
                         {entry.time ? (entry.time / 1000).toFixed(1) + "s" : "赛前"}
                       </span>
                       <span className={colors[entry.side]}>{sides[entry.side]}</span>
-                      <span className={entry.text.includes("·") ? "text-amber-300" : "text-slate-100"}>
+                      <span
+                        className={
+                          entry.text.includes("·") &&
+                          !entry.text.startsWith("采用") &&
+                          !entry.text.startsWith("好友采用")
+                            ? "text-amber-300"
+                            : "text-slate-100"
+                        }
+                      >
                         {entry.text}
                       </span>
                     </div>

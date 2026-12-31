@@ -9,6 +9,7 @@ import {
 import { fastRouterEffort, geminiReasoning, accountIssue, type Account } from "./platforms";
 import { generate, ModelError, type Receipt } from "./generate";
 import type { DataConnection } from "peerjs";
+import { arenaOrder, arenaPrompt, arenaSituation, isArena, orderFormat } from "./arena-orders";
 import { games, PLAN_MS, STEP_MS, type GameID } from "./duel-catalog";
 export { games, type GameID } from "./duel-catalog";
 export type Mode = "local" | "host" | "guest";
@@ -19,6 +20,8 @@ type Board = {
   round: number;
   scores: number[];
   hints: string[];
+  stats?: string[];
+  situation?: string;
   burning?: boolean;
   loot?: boolean[];
   finished: boolean;
@@ -134,6 +137,13 @@ export function parseCommands(text: string, game: GameID, truncated = false) {
     if (plans) return plans;
   }
   if (truncated) return null;
+  if (isArena(game)) {
+    const order = arenaOrder(cleanAnswer(text));
+    if (order !== null) return [order];
+    // A legacy single digit selects the original movement and default attack.
+    const legacy = parsePlan(text, tactics.slice(0, 4));
+    return legacy === null ? null : [legacy];
+  }
   const plan = parsePlan(text, tactics);
   return plan === null ? null : [plan];
 }
@@ -172,6 +182,8 @@ export class Match {
   private shortTimer?: ReturnType<typeof setTimeout>;
   private shortUntil?: number;
   private followUps: (FollowUp | null)[] = [null, null];
+  private lastRead: (number[] | undefined)[] = [];
+  private readonly protocol: string;
   private previousScore = [0, 0];
   private running = [false, false];
   private next = [0, 0];
@@ -184,6 +196,7 @@ export class Match {
     private publish: (v: Report) => void,
   ) {
     this.me = Number(mode === "guest");
+    this.protocol = (isArena(game) ? "gg-rt6-" : "gg-rt4-") + game;
   }
   private update(part: Partial<Report>) {
     this.view = { ...this.view, ...part };
@@ -212,7 +225,19 @@ export class Match {
       this.busy = false;
       clearTimeout(this.timer);
       const elapsed = b.turn * STEP_MS[this.game];
+      const previous = this.view.board;
       this.update({ board: b, elapsed, phase: b.turn ? "playing" : "idle" });
+      if (this.game === "hockey" && previous) {
+        const scorer = b.scores.findIndex((score, i) => score > previous.scores[i]);
+        if (scorer >= 0) {
+          const plan = this.view.pilots[scorer].plan;
+          this.change(
+            scorer,
+            {},
+            "进球 " + b.scores.join(" : ") + (plan === null ? "" : "　" + games.hockey.tactics[plan]),
+          );
+        }
+      }
       if (!b.turn) return;
       if (b.finished) {
         if (b.winner !== 0 && b.winner !== 1) return this.end("游戏结算异常");
@@ -248,15 +273,14 @@ export class Match {
         channel.on("data", (data) => this.receive(data as Wire));
       };
       peer.on("connection", (c) => {
-        if (this.mode !== "host" || c.label !== "gg-rt4-" + this.game) return c.close();
+        if (this.mode !== "host" || c.label !== this.protocol) return c.close();
         bind(c);
       });
       peer.on("open", (id) => {
         if (this.mode === "host") {
           this.deadline(600000, "邀请已过期，请创建新房间");
           this.update({ invite: location.origin + "/battle#" + this.game + "/" + id });
-        } else
-          bind(peer.connect(room, { reliable: true, serialization: "json", label: "gg-rt4-" + this.game }));
+        } else bind(peer.connect(room, { reliable: true, serialization: "json", label: this.protocol }));
       });
       this.abort.signal.addEventListener("abort", () => peer.destroy(), { once: true });
     } catch {
@@ -459,6 +483,7 @@ export class Match {
     const signal = AbortSignal.any([this.requests.signal, timeout]);
     const meta = games[this.game];
     const bubble = this.game === "bubble";
+    const arena = isArena(this.game) ? this.game : null;
     const reasoning = geminiReasoning(account);
     const effort = account.provider === "openrouter" && fastRouterEffort(account.model);
     const compact = account.provider === "deepseek" || effort === "none";
@@ -528,21 +553,32 @@ export class Match {
           ? structured
             ? bubblePrompt + " in JSON field plan."
             : bubblePrompt
-          : meta.name +
-            "。选取胜战术，只回一个数字。" +
-            meta.tactics.map((label, i) => i + label).join(" ") +
-            (retry ? " 严格仅输出0、1、2或3，不要解释。" : ""),
+          : arena
+            ? arenaPrompt[arena] + orderFormat + (retry ? "禁止解释。" : "")
+            : meta.name +
+              "。选取胜战术，只回一个数字。" +
+              meta.tactics.map((label, i) => i + label).join(" ") +
+              (retry ? " 严格仅输出0、1、2或3，不要解释。" : ""),
         text: bubble
           ? bubbleSituation(board.hints[side], this.recent[side], stalled)
-          : (board.round > 1 ? "加赛" + (board.round - 1) + " " : "") +
-            meta.unit +
-            "我" +
-            board.scores[side] +
-            "敌" +
-            board.scores[1 - side] +
-            " " +
-            board.hints[side] +
-            (opening ? "" : " 当前战术" + this.view.pilots[side].plan),
+          : arena
+            ? arenaSituation(
+                arena,
+                board.scores,
+                board.hints,
+                this.view.pilots.map((p) => p.plan),
+                side,
+                this.lastRead[side],
+              )
+            : (board.round > 1 ? "加赛" + (board.round - 1) + " " : "") +
+              meta.unit +
+              "我" +
+              board.scores[side] +
+              "敌" +
+              board.scores[1 - side] +
+              " " +
+              board.hints[side] +
+              (opening ? "" : " 当前战术" + this.view.pilots[side].plan),
       });
       signal.throwIfAborted();
       if (account.provider === "openrouter") modelError = modelIssue(account.model, receipt.model);
@@ -571,6 +607,7 @@ export class Match {
       if (invalid || !plans) throw Error();
       record();
       if (this.abort.signal.aborted) return settle();
+      if (arena) this.lastRead[side] = board.scores;
       const [plan, ...follow] = plans;
       this.recordOrder(side, plan);
       this.followUps[side] = !follow.length

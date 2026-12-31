@@ -30,6 +30,7 @@ export function mount(create) {
           )
             return fail();
           busy = true;
+          if (!turn) game.start?.(data.opener === 1 ? 1 : 0);
           // Steering is a pure local simulation step. Inference never owns this clock.
           const moves = data.plans.map((plan, side) => game.steer(side, plan, turn));
           if (!moves.every((move, i) => Number.isInteger(move) && Object.hasOwn(state.options[i], move)))

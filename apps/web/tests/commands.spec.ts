@@ -179,8 +179,13 @@ test("星舰双杀 · 自动加赛并保留累计用量，直到一方获胜", a
       .nth(i)
       .fill("mock-orbit-" + name);
   await page.getByText("开始对战").click();
-  await expect(page.getByRole("status")).toHaveText(/^对局结束 · (蓝方|粉方)获胜$/, { timeout: 20000 });
+  await expect(page.getByRole("status")).toHaveText(/^对局结束 · (蓝方|粉方)获胜$/, { timeout: 50000 });
   await expect(page.getByText(/加赛第 1 场/)).toBeVisible();
-  await expect(page.getByText(/有效 1 · 21 tokens/)).toHaveCount(2);
-  await expect(page.locator("time")).toHaveText("00:05");
+  for (const side of ["蓝方", "粉方"]) {
+    const text = await page.getByLabel(side + "指挥台").innerText();
+    const m = text.match(/(\d+) 次 · 有效 (\d+) · (\d+) tokens/)!;
+    expect(Number(m[1])).toBeGreaterThan(2);
+    expect(m[1]).toBe(m[2]);
+    expect(Number(m[3])).toBe(Number(m[1]) * 21);
+  }
 });
