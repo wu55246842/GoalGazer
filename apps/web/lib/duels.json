@@ -1,4 +1,6 @@
 {
+  "apex": {"repo":"wu55246842/GoalGazer","ref":"apex-v1","original":true,"files":{}},
+  "corsair": {"repo":"wu55246842/GoalGazer","ref":"corsair-v1","original":true,"files":{}},
   "frontline": {"repo":"wu55246842/GoalGazer","ref":"frontline-v1","original":true,"files":{}},
   "strike": {"repo":"wu55246842/GoalGazer","ref":"strike-v1","original":true,"files":{}},
   "bubble": {

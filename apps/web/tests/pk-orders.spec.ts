@@ -3,7 +3,7 @@ import { orderCode } from "../lib/arena-orders";
 import { parseCommands } from "../lib/duel";
 import { games } from "../lib/duel-catalog";
 
-for (const id of ["orbit", "hockey", "frontline", "strike"] as const) {
+for (const id of ["orbit", "hockey", "frontline", "strike", "apex", "corsair"] as const) {
   test(id + " · 十二种组合完整解析且不误读模糊指令", () => {
     expect(new Set(games[id].tactics).size).toBe(12);
     for (let i = 0; i < 12; i++) {
@@ -37,7 +37,7 @@ for (const id of ["orbit", "hockey", "frontline", "strike"] as const) {
       const index = calls[i]++;
       const [system, situation] = req.messages;
       expect(system.content).toContain(
-        { orbit: "狙击", hockey: "折射", frontline: "扩建", strike: "聚气" }[id],
+        { orbit: "狙击", hockey: "折射", frontline: "扩建", strike: "聚气", apex: "氮", corsair: "断帆" }[id],
       );
       input[i].push(situation.content);
       expect((system.content + situation.content).length).toBeLessThan(180);
@@ -68,7 +68,9 @@ for (const id of ["orbit", "hockey", "frontline", "strike"] as const) {
       );
       expect(input[i][1]).toContain(i ? "我3B 敌2C" : "我2C 敌3B");
       await expect(pilots[i]).toContainText(
-        { orbit: "命中", hockey: "击球", frontline: "在战", strike: "连击" }[id],
+        { orbit: "命中", hockey: "击球", frontline: "在战", strike: "连击", apex: "时速", corsair: "船体" }[
+          id
+        ],
       );
       await expect(pilots[i]).toContainText("有效 2 · 108 tokens");
     }
@@ -80,7 +82,7 @@ for (const id of ["orbit", "hockey", "frontline", "strike"] as const) {
 
 // Exercise the production iframe, not a second implementation of the physics.
 // Fast-forward skips redundant paints but advances every simulation frame.
-for (const id of ["orbit", "hockey", "frontline", "strike"] as const) {
+for (const id of ["orbit", "hockey", "frontline", "strike", "apex", "corsair"] as const) {
   test(id + " · 交替组合指令能打到决胜，重复回放比分一致", async ({ page, request }) => {
     await page.goto("/battle/" + id);
     const file = await request.get("/arcade/duel-" + id + ".json");
@@ -136,8 +138,11 @@ for (const id of ["orbit", "hockey", "frontline", "strike"] as const) {
     expect(a).toEqual(b);
     expect(a.turn).toBeGreaterThan(id === "orbit" ? 48 : 60);
     expect(a.scores[a.winner]).toBeGreaterThan(a.scores[1 - a.winner]);
-    if (id === "hockey" || id === "strike") {
-      expect(a.scores[a.winner]).toBe(id === "strike" ? 2 : 5);
+    if (id === "apex") {
+      expect(a.scores[a.winner]).toBe(3);
+      expect(a.scores[1 - a.winner]).toBeLessThan(3);
+    } else if (id === "hockey" || id === "strike" || id === "corsair") {
+      expect(a.scores[a.winner]).toBe(id === "strike" ? 2 : id === "corsair" ? 3 : 5);
       expect(a.changes).toHaveLength(1 + a.scores[0] + a.scores[1]);
     } else {
       expect(a.scores[1 - a.winner]).toBe(0);

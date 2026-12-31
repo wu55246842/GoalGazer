@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Flag,
+  Sailboat,
   Factory,
   BicepsFlexed,
   Bomb,
@@ -21,6 +23,8 @@ import { PLAN_MS } from "@/lib/duel-catalog";
 import { newAccount, geminiReasoning, fastRouterEffort } from "@/lib/platforms";
 
 const icons = {
+  apex: Flag,
+  corsair: Sailboat,
   frontline: Factory,
   strike: BicepsFlexed,
   bubble: Bomb,
@@ -78,7 +82,7 @@ export default function Battle({ gameId }: { gameId?: GameID }) {
           </a>
         </p>
       ) : (
-        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 sm:gap-3">
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-8 sm:gap-3">
           {(Object.keys(games) as GameID[]).map((id) => {
             const Icon = icons[id];
             return (
@@ -439,11 +443,15 @@ function Arena({
           )}
           <p>
             {meta.goal}{" "}
-            {game === "hockey"
-              ? "死球自动重发。"
-              : game === "strike"
-                ? "双倒重赛本局。"
-                : "同时出局自动加赛。"}
+            {game === "corsair"
+              ? "风向随航次变化。"
+              : game === "apex"
+                ? "同时冲线则加赛。"
+                : game === "hockey"
+                  ? "死球自动重发。"
+                  : game === "strike"
+                    ? "双倒重赛本局。"
+                    : "同时出局自动加赛。"}
           </p>
           <p className="flex flex-wrap gap-3 text-xs text-slate-400">
             {"original" in source ? (
@@ -560,6 +568,8 @@ function Arena({
               <p className="mt-1 text-xs leading-5 text-slate-300">
                 双方模型各自给出首条战术后开赛，由游戏执行走位和操作。每 {PLAN_MS / 1000} 秒独立更新。
                 {game === "bubble" && "模型一次最多安排三招，跳过重复或无法拾物的续招。"}
+                {game === "apex" && "模型选择过弯、跟车或争抢加速带，以及氮气释放时机。"}
+                {game === "corsair" && "模型选择航行策略和火力配置，船只自动追击、拾宝和返港。"}
                 {game === "frontline" && "双方模型各自决定主力兵种、扩建时机与进攻路线。"}
                 {game === "strike" && "双方模型各自决定招式和节奏，角色实时判断距离、格挡和连招。"}
                 {game === "orbit" && "模型根据血量、弹道威胁和对方打法，组合 4 种走位与 3 种火力。"}

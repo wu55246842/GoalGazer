@@ -5,6 +5,23 @@ function combinations(movement: string[], attack: string[]) {
 }
 
 export const games = {
+  apex: {
+    tactics: combinations(
+      ["内线抢弯", "漂移回能", "尾流超车", "抢加速带"],
+      ["即刻喷射", "直道发力", "蓄力冲刺"],
+    ),
+    name: "云端竞速",
+    genre: "赛道竞速",
+    unit: "完成圈数",
+    goal: "高架赛道跑满三圈，先冲线获胜。内线缩短路程，漂移和跟车补充氮气，金色箭头提供额外加速。",
+  },
+  corsair: {
+    tactics: combinations(["全帆抢宝", "绕行借流", "远程拦截", "撞角突袭"], ["断帆弹", "重炮", "护盾炮"]),
+    name: "夺宝海峡",
+    genre: "海战夺旗",
+    unit: "宝箱",
+    goal: "抢到宝箱后运回己方港口。青色洋流加速，沉船掉宝，修复后重返战场。每次落水后宝箱会为护送船提供额外减伤，先运回三箱获胜。",
+  },
   frontline: {
     tactics: combinations(["突击车", "重坦", "火箭炮", "扩建混编"], ["上路", "下路", "双线"]),
     name: "矿脉前线",
@@ -51,6 +68,8 @@ export const games = {
 export type GameID = keyof typeof games;
 export const PLAN_MS = 6000;
 export const STEP_MS: Record<GameID, number> = {
+  apex: 200,
+  corsair: 200,
   frontline: 200,
   strike: 200,
   bubble: 200,

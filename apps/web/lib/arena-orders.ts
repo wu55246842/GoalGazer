@@ -6,6 +6,8 @@ export function isArena(id: GameID): id is Arena {
 }
 
 export const arenaPrompt = {
+  apex: "赛车先跑3圈。0抄内线1漂移回能2尾流超车3抢加速带。A有氮就喷B直道喷C蓄力冲刺。",
+  corsair: "夺宝运回港先3箱。0全帆1绕行借洋流2远射3撞船。A断帆减速B重炮C开盾轻炮。击沉掉宝。",
   frontline: "摧毁敌基地。0快车克炮、1坦克克车、2炮克坦、3扩建混编。A上路B下路C双线费矿。占哨加速导弹。",
   strike: "格斗先胜2局。0连拳1扫腿2防反3跳击破防。A快攻B重击C聚气必杀。",
   orbit: "星舰PK，击毁敌舰。0环绕1突进快装2闪避慢装3拉距，A预瞄B速射C高速狙击。",
@@ -53,7 +55,7 @@ export function arenaSituation(
   const me = plans[side],
     enemy = plans[1 - side];
   return (
-    { frontline: "基地", strike: "胜局", orbit: "血", hockey: "分" }[game] +
+    { apex: "圈", corsair: "箱", frontline: "基地", strike: "胜局", orbit: "血", hockey: "分" }[game] +
     "我:敌 " +
     pair(scores) +
     " " +
